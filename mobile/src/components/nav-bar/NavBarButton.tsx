@@ -1,5 +1,5 @@
 import { createContext, type ComponentType, type Ref } from 'react'
-import { Pressable, View, type HostInstance } from 'react-native'
+import { Pressable, View, type HostInstance, type PressableProps } from 'react-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { feedback, radii, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -26,6 +26,8 @@ type NavBarButtonProps = {
   accessibilityLabel: string
   onPress: () => void
   size?: number
+  /** Widens the target into empty space on the right; the layout stays the same. */
+  extraTargetRight?: number
   /** The screen or panel this button opens is showing. */
   active?: boolean
   disabled?: boolean
@@ -33,7 +35,7 @@ type NavBarButtonProps = {
   busy?: boolean
   /** The icon's colour, e.g. a PR state's. */
   iconColor?: string
-}
+} & Pick<PressableProps, 'onTouchStart' | 'onTouchMove' | 'onTouchEnd' | 'onTouchCancel'>
 
 // A top-bar button: a bare icon, filled only while what it opens is showing.
 // `ref` is the 36 pt button, so menus anchor to what the eye sees, not the larger target.
@@ -43,19 +45,26 @@ export function NavBarButton({
   accessibilityLabel,
   onPress,
   size = NAV_BAR_BUTTON_SIZE,
+  extraTargetRight = 0,
   active = false,
   disabled = false,
   busy = false,
-  iconColor
+  iconColor,
+  ...touchHandlers
 }: NavBarButtonProps) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const iconSize = Icon === ChevronLeft ? BACK_ICON_SIZE : NAV_BAR_ICON_SIZE
   return (
     <Pressable
+      {...touchHandlers}
       // Keep opacity on Pressable (collapsable={false}) so pressing never reparents children during Android Fabric screen pops.
       style={({ pressed }) => [
         styles.target,
+        extraTargetRight > 0 && {
+          paddingRight: TARGET_PAD + extraTargetRight,
+          marginRight: -TARGET_PAD - extraTargetRight
+        },
         pressed && styles.pressed,
         disabled && styles.disabled
       ]}

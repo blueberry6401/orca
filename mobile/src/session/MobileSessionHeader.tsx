@@ -26,6 +26,7 @@ import {
   type MobileSessionTabSummaryChannel,
   type MobileSessionTabSummariesController
 } from './tabs/use-mobile-session-tab-summaries'
+import { usePressThroughCancelledTouch } from './use-press-through-cancelled-touch'
 import { useNow } from '../hooks/use-now'
 import type { MobileSessionSidebar } from './tabs/use-mobile-session-sidebar'
 import { mobileForkAccessibleName } from './fork/mobile-fork-marked-name'
@@ -91,6 +92,7 @@ export function MobileSessionHeader({
   // While offline the header already says so; a resume queued for the reconnect isn't a refresh.
   const showRefreshLine = useRefreshHint(catchingUp && connState === 'connected')
   const moreRef = useRef<HostInstance>(null)
+  const backPress = usePressThroughCancelledTouch(handleBack)
   const titleRef = useRef<HostInstance>(null)
   // A bot's home trades ⋯ for its Items; the title still opens the menu, centred under it.
   const botItems = itemsOnPhone && routeBot ? routeBot : null
@@ -124,7 +126,7 @@ export function MobileSessionHeader({
     activeSessionTabId,
     controller.tabSwitching.switchSessionTab
   )
-  // On the web a drag's release also clicks the bar control it ended over; that click is the drag's.
+  // On the web a drag's release also clicks the title; that click is the drag's.
   const press = (action: () => void) => () => {
     if (!swipe.tapIsDragEnd()) {
       action()
@@ -146,7 +148,7 @@ export function MobileSessionHeader({
         <NavBarButton
           accessibilityLabel={t('session.header.showSidebar', 'Show sidebar')}
           icon={PanelLeftOpen}
-          onPress={press(revealSidebar)}
+          onPress={revealSidebar}
         />
       ) : null}
       <NavBarButton
@@ -158,7 +160,8 @@ export function MobileSessionHeader({
               : t('session.header.backToWorktrees', 'Back to worktrees')
         }
         icon={ChevronLeft}
-        onPress={press(handleBack)}
+        extraTargetRight={BACK_EXTRA_TARGET}
+        {...backPress}
       />
     </>
   )
@@ -210,52 +213,55 @@ export function MobileSessionHeader({
               : t('session.header.items', 'Items')
           }
           // Docked and open, it closes again as the sidebar row does.
-          onPress={press(() =>
+          onPress={() =>
             activePanel === 'items' ? handlePanelTap('items') : openBotPanel({ tab: 'items' })
-          )}
+          }
         />
       ) : (
         <NavBarButton
           ref={moreRef}
           accessibilityLabel={t('session.header.moreActions', 'More session actions')}
           icon={MoreHorizontal}
-          onPress={press(openMenu)}
+          onPress={openMenu}
         />
       )}
       <MobileSessionTabsButton
         tabs={tabs}
         activeTabId={activeSessionTabId}
         active={sidebar.docked && sidebar.open}
-        onPress={press(sidebar.toggle)}
+        onPress={sidebar.toggle}
       />
     </>
   )
   return (
     <View ref={topChrome.ref} onLayout={topChrome.onLayout}>
-      <GestureDetector gesture={swipe.gesture} touchAction="pan-y">
-        <View ref={keepsKeyboard}>
-          <SafeAreaView
-            style={[
-              // Every tab is one ground from the top: the header sits on the canvas, with no line under it.
-              styles.sessionChrome,
-              topChrome.space && {
-                paddingLeft: topChrome.space.left,
-                paddingRight: topChrome.space.right,
-                minHeight: topChrome.space.minHeight
-              }
-            ]}
-            edges={topChrome.space ? [] : ['top']}
-          >
-            <NavBar
-              leading={leading}
-              center={title}
-              trailing={trailing}
-              style={barStyles.inChrome}
-            />
-            {showRefreshLine ? <NavBarRefreshLine /> : null}
-          </SafeAreaView>
-        </View>
-      </GestureDetector>
+      <View ref={keepsKeyboard}>
+        <SafeAreaView
+          style={[
+            // Every tab is one ground from the top: the header sits on the canvas, with no line under it.
+            styles.sessionChrome,
+            topChrome.space && {
+              paddingLeft: topChrome.space.left,
+              paddingRight: topChrome.space.right,
+              minHeight: topChrome.space.minHeight
+            }
+          ]}
+          edges={topChrome.space ? [] : ['top']}
+        >
+          <NavBar
+            leading={leading}
+            center={
+              // Only the title: a thumb that slides while pressing Back is still pressing Back.
+              <GestureDetector gesture={swipe.gesture} touchAction="pan-y">
+                <View style={barStyles.swipeArea}>{title}</View>
+              </GestureDetector>
+            }
+            trailing={trailing}
+            style={barStyles.inChrome}
+          />
+          {showRefreshLine ? <NavBarRefreshLine /> : null}
+        </SafeAreaView>
+      </View>
       <MobileSessionHeaderMoreMenu
         controller={controller}
         anchorRef={botItems ? titleRef : moreRef}
@@ -265,7 +271,11 @@ export function MobileSessionHeader({
   )
 }
 
+/** Into the empty space before the title, so Back is easier to reach with a thumb. */
+const BACK_EXTRA_TARGET = 40
+
 const barStyles = StyleSheet.create({
+  swipeArea: { maxWidth: '100%' },
   // The session chrome already draws the background.
   inChrome: {
     backgroundColor: 'transparent',
