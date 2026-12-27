@@ -29,9 +29,10 @@ export function renderWorktreeCardIndicators(
     showIssue,
     newCardStyle,
     newCardStyleV2,
-    reviewInStatusLane,
-    hasPorts
+    reviewInStatusLane
   } = card
+  // Compact tree lists ports in the hover card only.
+  const hasPorts = card.hasPorts && !card.compactTree
   if (!hasDetails && !hasPorts) {
     return null
   }
@@ -325,6 +326,8 @@ export function identityHoverContent(
   }: { branchName: string | undefined; workspaceTitle: string | undefined }
 ) {
   const { worktree, repo, affiliateListMode, hoverIssue, hoverReview, workspacePorts } = card
+  // Compact tree shows ports nowhere else, so its hover card follows the Ports setting.
+  const showPorts = card.compactTree ? card.hasPorts : workspacePorts.length > 0
   return {
     workspace: worktree,
     repo,
@@ -341,11 +344,15 @@ export function identityHoverContent(
     autoNameFailure: card.autoNameFailure,
     branchName,
     workspaceTitle,
-    identityNotes: card.compactLine ? lineIdentityNotes(card) : undefined,
+    identityNotes: card.compactLine
+      ? lineIdentityNotes(card)
+      : card.compactTree && card.hostContextLabel && card.cardProps.includes('host')
+        ? [card.hostContextLabel]
+        : undefined,
     renameFrom: card.lineTask ? worktree.displayName : undefined,
     workspaceTitleRenameDisabled: card.isDeleting || affiliateListMode,
     detailsAfter:
-      card.compactLine || workspacePorts.length > 0 ? (
+      card.compactLine || showPorts ? (
         <>
           {card.compactLine ? (
             <WorktreeCardLineActivity
@@ -355,7 +362,7 @@ export function identityHoverContent(
               workspaceMenuEnabled={!affiliateListMode}
             />
           ) : null}
-          {workspacePorts.length > 0 ? (
+          {showPorts ? (
             <WorktreeCardPortsDetails
               ports={workspacePorts}
               runtimeTarget={card.workspacePortTarget}
