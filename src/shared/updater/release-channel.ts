@@ -1,3 +1,4 @@
+import { PERSONAL_UPDATE_REPO } from './personal-update-repo'
 import { compareAppVersions, isValidAppVersion } from '../app-lifecycle/identity/app-version'
 
 export type ReleaseChannel = 'stable' | 'rc' | 'hourly' | 'adhoc'
@@ -170,7 +171,8 @@ export function publishesServerBuild(version: string): boolean {
 /** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
 export function getReleaseNotesUrlForVersion(version: string | null): string {
   const channel = version ? getVersionChannel(version) : null
-  const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
+  const repo =
+    !channel || channel === 'stable' ? PERSONAL_UPDATE_REPO : getReleaseRepoForChannel(channel)
   return version
     ? `https://github.com/${repo}/releases/tag/v${normalizeTagToVersion(version)}`
     : `https://github.com/${repo}/releases`
