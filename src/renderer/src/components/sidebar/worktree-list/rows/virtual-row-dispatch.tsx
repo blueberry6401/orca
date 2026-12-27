@@ -31,6 +31,7 @@ import {
   renderNewExternalWorktreesInboxVirtualRow,
   renderPendingCreationVirtualRow
 } from './notice-rows'
+import { mergedProjectRow } from './merged-project-row'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
 import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
@@ -162,7 +163,8 @@ export function renderWorktreeVirtualRow(
       measureVirtualRowElement: ctx.measureVirtualRowElement,
       actionStateByProjectId: ctx.importedWorktreeCardActionState,
       onShow: ctx.onShowImportedWorktrees,
-      onKeepHidden: ctx.onKeepImportedWorktreesHidden
+      onKeepHidden: ctx.onKeepImportedWorktreesHidden,
+      tree: ctx.projection.tree
     })
   }
 
@@ -271,7 +273,8 @@ export function renderWorktreeVirtualRow(
                 ctx.item,
                 row,
                 frame,
-                activeFamily && frame.root === vItem.index
+                activeFamily && frame.root === vItem.index,
+                row.mergedProject && mergedProjectRow(ctx.header, row.mergedProject)
               )}
         </div>
       </div>

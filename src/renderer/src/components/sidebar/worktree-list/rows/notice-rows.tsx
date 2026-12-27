@@ -54,6 +54,7 @@ export function renderImportedWorktreesVirtualRow(args: {
   actionStateByProjectId: ReadonlyMap<string, ImportedWorktreeCardActionState>
   onShow: (projectId: string) => void
   onKeepHidden: (projectId: string) => void
+  tree?: boolean
 }): React.JSX.Element {
   const { row, actionStateByProjectId } = args
   const frame = (line: React.JSX.Element): React.JSX.Element => (
@@ -87,6 +88,8 @@ export function renderImportedWorktreesVirtualRow(args: {
         repoDisplayName={row.repo.displayName}
         hostContextLabel={row.hostContextLabel}
         hostContextHostId={row.hostContextHostId}
+        // Compact tree: the last line of a project, level with its workspaces' names.
+        className={args.tree ? 'my-0 ml-[27px] opacity-80' : undefined}
         hiddenWorktrees={row.hiddenWorktrees}
         pending={actionState?.pending ?? false}
         error={actionState?.error ?? null}

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: personal backport onto a release; staying close to upstream keeps daily picks clean. */
 import React from 'react'
 import CacheTimer from '../activity/CacheTimer'
 import { TruncatedSidebarLabel } from '../../../ui/truncated-sidebar-label'
@@ -38,6 +39,7 @@ import {
   WorktreeCardFolderPath
 } from '../metadata/worktree-card-meta-items'
 import { CardHostBadge } from '../host/CardHostBadge'
+import { MergedProjectEnd, MergedProjectTitle } from '../identity/MergedProjectTitle'
 import { WorktreeTitleInlineRename } from '../identity/WorktreeTitleInlineRename'
 import {
   useWorktreeCardRolledUpUnread,
@@ -256,7 +258,11 @@ function CardTitlePrSlot({
 export const CARD_IDENTITY_PARTS = {
   Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => (
     <>
-      <CardTitle props={props} card={card} />
+      {card.projectLabel !== undefined ? (
+        <MergedProjectTitle card={card} label={card.projectLabel} />
+      ) : (
+        <CardTitle props={props} card={card} />
+      )}
       {card.pinnedFolderGroupName &&
         !card.titleRenaming &&
         card.settings?.worktreeCardProjectName !== false && (
@@ -278,6 +284,10 @@ export const CARD_IDENTITY_PARTS = {
   TitleStatus: part([], (_props, _children, card) =>
     card.compactLine ? (
       <CardLineEnd card={card} />
+    ) : card.projectLabel !== undefined ? (
+      <MergedProjectEnd>
+        <WorktreeCardTitleStatus moved={Boolean(card.windowMarkerOwnerKey)} />
+      </MergedProjectEnd>
     ) : (
       <WorktreeCardTitleStatus moved={Boolean(card.windowMarkerOwnerKey)} />
     )

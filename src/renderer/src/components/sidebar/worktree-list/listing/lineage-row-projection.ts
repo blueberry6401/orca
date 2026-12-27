@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: personal backport onto a release; staying close to upstream keeps daily picks clean. */
 import { useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -7,6 +8,7 @@ import {
   getWorktreeIdFromHostIdentity
 } from '../../../../../../shared/worktree/host-qualified-identity'
 import { isPinnedWorktreeRow, workspaceRowIdentity } from './renderable-rows'
+import { TREE_ROW_GAP } from '../viewport/virtual-rows'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import {
   getFolderWorkspaceRowGeometry,
@@ -18,7 +20,10 @@ import {
   NEW_CARD_MIN_CONTENT_INSET,
   WORKTREE_CARD_SURFACE_LEFT_INSET,
   LINEAGE_CHILDREN_INLINE_OFFSET,
-  LEGACY_STATUS_LANE_CENTER
+  LEGACY_STATUS_LANE_CENTER,
+  getTreeProjectRailLeft,
+  TREE_MERGED_PROJECT_CONTENT_INDENT,
+  TREE_WORKTREE_INSET
 } from '../rows/indentation'
 
 export type LineageRowFrame = {
@@ -65,16 +70,28 @@ export function buildLineageRowProjection(
   statusLane = newCardStyle,
   // Compact lines (as under a bot) stack in normal flow, spaced by their own list.
   // `v2`: Minimal (v2) cards, which have no leading status lane and wider inner padding.
-  { compactLine = false, v2 = false }: { compactLine?: boolean; v2?: boolean } = {}
+  // `tree`: Compact tree, whose one-line rows hang off a line under their project's chevron.
+  {
+    compactLine = false,
+    v2 = false,
+    tree = false
+  }: { compactLine?: boolean; v2?: boolean; tree?: boolean } = {}
 ) {
-  const rowGap = compactLine ? 0 : 6
+  const rowGap = compactLine ? 0 : tree ? TREE_ROW_GAP : 6
   const frames: LineageRowFrame[] = []
   const stack: number[] = []
   const isGrouped = groupBy !== 'none'
   let hasNestedLineage = false
   let hasCollapsedLineage = false
+  let projectRail: LineageRail | null = null
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index]
+    if (tree && (row.type === 'header' || row.type === 'host-header')) {
+      projectRail =
+        row.type === 'header' && row.treeRow === 'group' && row.repo
+          ? { x: getTreeProjectRailLeft(row.projectGroupDepth ?? 0), next: null }
+          : null
+    }
     const isWorkspace = row.type === 'item' || row.type === 'folder-workspace'
     while (stack.length > 0) {
       const top = stack.at(-1)!
@@ -112,8 +129,8 @@ export function buildLineageRowProjection(
         left = ancestor.left + WORKTREE_CARD_SURFACE_LEFT_INSET + padding + childInlineOffset
         right = ancestor.right
         // Why: v1 already carries pb-1.5 + border below its toggle; v2 starts the tree line below the card.
-        const firstChildGap = !newCardStyle ? 6 : v2 ? 4 : 0
-        before = parent === index - 1 ? firstChildGap : 4
+        const firstChildGap = !newCardStyle ? 6 : tree ? TREE_ROW_GAP : v2 ? 4 : 0
+        before = parent === index - 1 ? firstChildGap : tree ? TREE_ROW_GAP : 4
       } else if (row.type === 'folder-workspace') {
         const geometry = getFolderWorkspaceRowGeometry({
           experimentalNewWorktreeCardStyle: newCardStyle,
@@ -128,12 +145,17 @@ export function buildLineageRowProjection(
         left = geometry.surfaceInset
         contentIndent = Math.max(0, geometry.cardContentIndent)
       } else {
-        const surfaceInset = getWorktreeCardSurfaceInsetDirect(isGrouped, row.groupDepth)
+        const surfaceInset =
+          getWorktreeCardSurfaceInsetDirect(isGrouped, row.groupDepth) +
+          (projectRail ? TREE_WORKTREE_INSET : 0)
         left = surfaceInset
-        contentIndent = Math.max(
-          0,
-          getWorktreeCardContentIndentDirect(isGrouped, row.groupDepth, row.depth) - surfaceInset
-        )
+        contentIndent = row.mergedProject
+          ? TREE_MERGED_PROJECT_CONTENT_INDENT
+          : Math.max(
+              0,
+              getWorktreeCardContentIndentDirect(isGrouped, row.groupDepth, row.depth) -
+                surfaceInset
+            )
       }
     }
     frames.push({
@@ -146,7 +168,8 @@ export function buildLineageRowProjection(
       before,
       after: rowGap,
       closing: 0,
-      guides: null
+      guides:
+        projectRail && row.type === 'item' ? { rails: projectRail, branch: null, stem: null } : null
     })
     if (isWorkspace) {
       stack.push(index)
@@ -173,7 +196,7 @@ export function buildLineageRowProjection(
       if (frame.parent === null && !hasChildren) {
         continue
       }
-      let rails: LineageRail | null = null
+      let rails: LineageRail | null = frame.guides?.rails ?? null
       let branch: LineageRowGuides['branch'] = null
       const parent = frame.parent
       if (parent !== null) {
@@ -205,6 +228,7 @@ export function buildLineageRowProjection(
   return {
     frames,
     hasAnyLineageFamily,
+    tree,
     get occurrencesByIdentity(): Map<string, number[]> {
       if (!cachedOccurrencesByIdentity) {
         cachedOccurrencesByIdentity = buildOccurrencesByIdentity(rows)
@@ -299,6 +323,7 @@ export function useLineageRowProjection({
   groupBy,
   newCardStyle,
   newCardStyleV2 = false,
+  tree = false,
   activeWorktreeId,
   activeWorkspaceExecutionHostId
 }: {
@@ -306,6 +331,7 @@ export function useLineageRowProjection({
   groupBy: WorktreeGroupBy
   newCardStyle: boolean
   newCardStyleV2?: boolean
+  tree?: boolean
   activeWorktreeId: string | null
   activeWorkspaceExecutionHostId: ExecutionHostId | null
 }) {
@@ -314,8 +340,11 @@ export function useLineageRowProjection({
   )
   const projection = useMemo(
     () =>
-      buildLineageRowProjection(rows, groupBy, newCardStyle, statusLane, { v2: newCardStyleV2 }),
-    [rows, groupBy, newCardStyle, statusLane, newCardStyleV2]
+      buildLineageRowProjection(rows, groupBy, newCardStyle, statusLane, {
+        v2: newCardStyleV2,
+        tree
+      }),
+    [rows, groupBy, newCardStyle, statusLane, newCardStyleV2, tree]
   )
   const firstHeaderIndex = useMemo(
     () => rows.findIndex((row) => row.type === 'header' || row.type === 'host-header'),

@@ -54,6 +54,8 @@ export type GroupHeaderRow = {
   hostWorktreeCounts?: ReadonlyMap<ExecutionHostId, number>
   hostWorktreeIds?: ReadonlyMap<ExecutionHostId, readonly string[]>
   worktreeIds?: readonly string[]
+  /** Compact tree only: a project's own row, or no row because its one workspace's row names it. */
+  treeRow?: 'group' | 'merged'
 }
 
 export type WorktreeRow = {
@@ -74,6 +76,8 @@ export type WorktreeRow = {
   lineageDescendantIdentities?: WorktreeLineageSource
   hostContextLabel?: string
   showProjectName?: boolean
+  /** Compact tree: the project header this row stands in for. */
+  mergedProject?: GroupHeaderRow
 }
 
 export type ImportedWorktreesCardCandidate = {

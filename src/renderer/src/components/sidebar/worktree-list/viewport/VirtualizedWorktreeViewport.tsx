@@ -37,7 +37,10 @@ import { useWorktreeDropCommitContext } from '../drag/use-drop-commit-context'
 import { buildWorktreeVirtualRowContext } from './virtual-row-context'
 import { useRepoHeaderProjectActions } from './use-repo-header-project-actions'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
-import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
+import {
+  isMinimalWorktreeCardStyle,
+  selectDrawnWorktreeCardStyle
+} from '@/store/appearance/worktree-card-style'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 
 const EMPTY_HOST_OPTIONS: NonNullable<VirtualizedWorktreeViewportProps['hostOptions']> = []
@@ -92,7 +95,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   })
   const cardStyle = useAppStore(selectDrawnWorktreeCardStyle)
   const newCardStyle = cardStyle !== 'classic'
-  const newCardStyleV2 = cardStyle === 'v2'
+  const newCardStyleV2 = isMinimalWorktreeCardStyle(cardStyle)
   const projectActions = useRepoHeaderProjectActions(props, settings)
 
   const { markDirectScrollInput } = scrollSuppression
@@ -107,7 +110,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const { projection, activeFamilyRoots, firstHeaderIndex } = useLineageRowProjection({
     ...rowProps,
     newCardStyle,
-    newCardStyleV2
+    newCardStyleV2,
+    tree: cardStyle === 'tree'
   })
 
   const headerDrag = useWorktreeSidebarHeaderDrag({
