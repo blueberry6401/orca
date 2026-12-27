@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: personal backport onto a release; staying close to upstream keeps daily picks clean. */
 import type { Store } from '../../persistence/loading-store/store'
 import type { NativeChatPromptSuggestionSettingsSlice } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -238,6 +239,7 @@ export type RuntimeStore = {
     githubProjects?: GlobalSettings['githubProjects']
     experimentalNewWorktreeCardStyle?: GlobalSettings['experimentalNewWorktreeCardStyle']
     experimentalWorktreeCardV2?: GlobalSettings['experimentalWorktreeCardV2']
+    worktreeCardCompactTree?: GlobalSettings['worktreeCardCompactTree']
     skillsPageAvailable?: GlobalSettings['skillsPageAvailable']
     worktreeCardStyleInSettings?: GlobalSettings['worktreeCardStyleInSettings']
     botsEnabled?: GlobalSettings['botsEnabled']

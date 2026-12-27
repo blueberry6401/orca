@@ -143,7 +143,8 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
         !card.isRuntimeDisconnected
           ? card.runtimeHostLabel
           : null,
-      windowMarkerLabel: card.windowMarkerLabel ?? card.windowMarkerOwnerKey ?? null
+      windowMarkerLabel: card.windowMarkerLabel ?? card.windowMarkerOwnerKey ?? null,
+      projectRow: card.projectLabel !== undefined
     },
     options: {
       style: card.newCardStyleV2
@@ -153,6 +154,7 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
           : card.compactCards
             ? 'compact'
             : 'classic',
+      tree: card.compactTree,
       show: workspaceCardShowOptions(card.cardProps),
       detailsRow: card.newCardStyleV2 ? true : card.settings?.worktreeCardDetailsRow !== false,
       projectBadge: card.settings?.worktreeCardProjectBadge !== false,
