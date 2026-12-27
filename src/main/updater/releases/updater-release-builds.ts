@@ -1,6 +1,8 @@
+import { PERSONAL_UPDATE_REPO } from '../../../shared/updater/personal-update-repo'
 import {
-  findInstallerAssetName,
+  hasDedicatedReleaseRepo,
   getReleaseRepoForChannel,
+  findInstallerAssetName,
   getVersionChannel,
   hasInstallableArtifactForPlatform,
   normalizeTagToVersion,
@@ -166,7 +168,9 @@ async function fetchReleaseBuildsPage(
   arch: string | undefined = platform === process.platform ? process.arch : undefined,
   requiredAsset?: string
 ): Promise<{ builds: ReleaseBuild[]; isLastPage: boolean }> {
-  const repo = getReleaseRepoForChannel(channel)
+  const repo = hasDedicatedReleaseRepo(channel)
+    ? getReleaseRepoForChannel(channel)
+    : PERSONAL_UPDATE_REPO
   // Skip a known-exhausted token bucket and try the separate per-IP quota.
   const credential = await resolveReleaseApiToken()
   const tokenBucketBlocked =
@@ -264,6 +268,8 @@ export function resolveTargetBuild(channel: ReleaseChannel, tag: string): Resolv
   if (!isValidVersion(version)) {
     throw new UpdaterCodedError('invalidReleaseTag', { tag })
   }
-  const repo = getReleaseRepoForChannel(channel)
+  const repo = hasDedicatedReleaseRepo(channel)
+    ? getReleaseRepoForChannel(channel)
+    : PERSONAL_UPDATE_REPO
   return { tag, version, feedUrl: getReleaseDownloadUrlForRepo(repo, tag) }
 }
