@@ -32,6 +32,7 @@ export type ClientReadableSettingKey =
   | 'githubProjects'
   | 'experimentalNewWorktreeCardStyle'
   | 'experimentalWorktreeCardV2'
+  | 'worktreeCardCompactTree'
   | 'skillsPageAvailable'
   | 'worktreeCardStyleInSettings'
   | 'worktreeCardDetailsRow'
