@@ -21,8 +21,11 @@ import { pressFeedbackStyle } from '../controls/press-feedback'
 import { glassSurface } from '../glass/glass-surface'
 import { MotionView } from '../motion/css-transition'
 import { registerCoverable } from './menu-button-cover'
+import { usePressThroughCancelledTouch } from './use-press-through-cancelled-touch'
 
 export const NAV_BAR_BUTTON_SIZE = 44
+/** Into the empty space before a title, so Back is easier to reach with a thumb. */
+export const BACK_EXTRA_TARGET = 40
 /** The icon grid: a 22 pt box with a 2 pt line, as the tab count's square. */
 export const NAV_BAR_ICON_SIZE = 22
 const ICON_STROKE = 2
@@ -49,6 +52,8 @@ type NavBarButtonProps = {
   accessibilityLabel: string
   onPress: () => void
   size?: number
+  /** Widens the target into empty space on the right; the layout stays the same. */
+  extraTargetRight?: number
   /** The screen or panel this button opens is showing. */
   active?: boolean
   disabled?: boolean
@@ -71,6 +76,7 @@ export function NavBarButton({
   accessibilityLabel,
   onPress,
   size = NAV_BAR_BUTTON_SIZE,
+  extraTargetRight = 0,
   active = false,
   disabled = false,
   busy = false,
@@ -98,7 +104,10 @@ export function NavBarButton({
     },
     [ref, coverCapsule]
   )
-  const iconSize = Icon === ChevronLeft ? BACK_ICON_SIZE : NAV_BAR_ICON_SIZE
+  const isBack = Icon === ChevronLeft
+  const iconSize = isBack ? BACK_ICON_SIZE : NAV_BAR_ICON_SIZE
+  // Back sits at the screen's left edge, where iPhones drop touches.
+  const press = usePressThroughCancelledTouch(onPress, isBack && !disabled)
   const draw = (Drawn: ComponentType<IconProps>) => (
     <Drawn
       size={iconSize}
@@ -109,8 +118,16 @@ export function NavBarButton({
   return (
     <Pressable
       // Keep opacity on Pressable (collapsable={false}) so pressing never reparents children during Android Fabric screen pops.
-      style={[styles.target, disabled && styles.disabled, covered && styles.covered]}
-      onPress={onPress}
+      style={[
+        styles.target,
+        extraTargetRight > 0 && {
+          paddingRight: TARGET_PAD + extraTargetRight,
+          marginRight: -TARGET_PAD - extraTargetRight
+        },
+        disabled && styles.disabled,
+        covered && styles.covered
+      ]}
+      {...press}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
