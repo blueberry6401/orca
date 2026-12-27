@@ -1,0 +1,108 @@
+#!/bin/bash
+# Personal build only: when upstream publishes a release, put our three commits on it, build it and publish it to the fork.
+# Nothing is published unless every step passes. Usage: daily-update.sh [--force]   (--force rebuilds the same release)
+# install-schedule.sh runs a copy from the state folder, because this file is not on the release being checked out.
+set -euo pipefail
+export PATH="$HOME/.nvm/versions/node/v24.21.0/bin:/opt/homebrew/bin:$HOME/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export GIT_EDITOR=true
+
+FORK_REPO=blueberry6401/orca
+STATE_DIR="$HOME/Library/Application Support/orca-personal-build"
+STEP="starting"
+echo "=== $(date '+%F %T')"
+cd "$HOME/orca-personal-build"
+
+if ! mkdir "$STATE_DIR/lock" 2>/dev/null && kill -0 "$(cat "$STATE_DIR/lock/pid" 2>/dev/null)" 2>/dev/null; then
+  echo "Another run is in progress"
+  exit 0
+fi
+echo $$ >"$STATE_DIR/lock/pid"
+
+# The token goes in through stdin so it never shows in the process list.
+tell_phone() (
+  source "$STATE_DIR/telegram.env" &&
+    curl -sS --max-time 30 --retry 3 --retry-connrefused --form-string "chat_id=$TELEGRAM_CHAT_ID" --form-string "text=$1" -K - \
+      <<<"url = \"https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage\"" | grep -q '"ok":true'
+)
+
+finish() {
+  local code=$?
+  rm -rf "$STATE_DIR/lock"
+  if [ "$code" != 0 ]; then
+    echo "FAILED at: $STEP"
+    git cherry-pick --abort 2>/dev/null || true
+    git checkout --quiet --force personal/daily || true
+    osascript -e "display notification \"Stopped at: $STEP. Orca keeps its current version.\" with title \"Orca personal build failed\"" || true
+    if tell_phone "Orca personal build failed at: $STEP. Orca keeps its current version; it tries again at 05:00."; then
+      echo "Telegram message sent"
+    else
+      echo "Telegram message NOT sent"
+    fi
+  fi
+}
+trap finish EXIT
+
+STEP="checking the build folder"
+test "$(git branch --show-current)" = personal/daily
+test -z "$(git status --porcelain --untracked-files=no)"
+
+STEP="finding the latest release"
+TAG="$(gh api repos/stablyai/orca/releases/latest --jq .tag_name)"
+[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+BUILT_TAG="$(cat "$STATE_DIR/built-tag")"
+if [ "${1:-}" != --force ] && [ "$TAG" = "$BUILT_TAG" ] && [ "$(git rev-parse HEAD)" = "$(cat "$STATE_DIR/last-released" 2>/dev/null)" ]; then
+  echo "Already on the latest release, $TAG"
+  exit 0
+fi
+git fetch --quiet --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+git fetch --quiet --no-tags fork "+refs/heads/*:refs/remotes/fork/*"
+
+# Each commit has two versions: the one on our last build, and the one kept for upstream's main.
+LAST_FEATURE="$(git rev-parse personal/daily~2)"
+LAST_BACK_FIX="$(git rev-parse personal/daily~1)"
+LAST_PERSONAL="$(git rev-parse personal/daily)"
+test "$(git rev-parse personal/daily~3)" = "$(git rev-parse "$BUILT_TAG^{commit}")"
+
+put_on_release() {
+  git checkout --quiet --force --detach "$TAG" || return 1
+  if ! git cherry-pick "$@" >/dev/null 2>&1; then
+    git cherry-pick --abort
+    return 1
+  fi
+  pnpm install --frozen-lockfile && pnpm tc:node && pnpm tc:web
+}
+
+STEP="putting our changes on $TAG (they conflict)"
+READY=
+for FEATURE in "$LAST_FEATURE" fork/compact-tree-sidebar; do
+  for BACK_FIX in "$LAST_BACK_FIX" fork/personal/on-main~1; do
+    for PERSONAL in "$LAST_PERSONAL" fork/personal/on-main; do
+      if put_on_release "$FEATURE" "$BACK_FIX" "$PERSONAL"; then
+        READY=1
+        break 3
+      fi
+    done
+  done
+done
+test -n "$READY"
+
+# Far above upstream's patch numbers and always rising, so the updater treats it as newer.
+PATCH="$(date +%y%m%d%H)"
+LAST_PATCH="$(gh api "repos/$FORK_REPO/releases/latest" --jq .tag_name)"
+LAST_PATCH="${LAST_PATCH##*.}"
+if [ "$LAST_PATCH" -ge "$PATCH" ]; then
+  PATCH=$((LAST_PATCH + 1))
+fi
+VERSION="1.4.$PATCH"
+STEP="building $TAG as $VERSION"
+nice -n 10 config/personal-build/build-mac.sh "$VERSION"
+
+STEP="publishing $VERSION"
+git push --quiet --force fork HEAD:refs/heads/personal/daily
+gh release create "v$VERSION" --repo "$FORK_REPO" --target "$(git rev-parse HEAD)" --latest \
+  --title "v$VERSION (Orca $TAG)" --notes "Personal build of Orca $TAG with the Compact tree sidebar and the phone Back button fix." \
+  dist/*.zip dist/*.dmg dist/*.blockmap dist/latest-mac.yml
+git checkout --quiet -B personal/daily
+git rev-parse HEAD >"$STATE_DIR/last-released"
+echo "$TAG" >"$STATE_DIR/built-tag"
+echo "Published v$VERSION from $TAG"
