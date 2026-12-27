@@ -2116,6 +2116,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'mobileRelay.hosts.unwatchRows': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileRelay.hosts.worktrees': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileRelay.projectSections': { phone: 'paired-desktop', teammate: 'refused' },
+  'mobileWeb.backPressLog': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileWeb.bundle.brotliRange': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileWeb.bundle.chunk': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileWeb.bundle.localeCatalog': { phone: 'paired-desktop', teammate: 'refused' },
