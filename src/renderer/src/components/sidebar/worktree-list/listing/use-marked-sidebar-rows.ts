@@ -10,6 +10,9 @@ import {
   currentWindowKey
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { selectDrawsWorktreeCardTree } from '@/store/appearance/worktree-card-style'
+import { toCompactTreeRows } from './compact-tree-rows'
 import { getRenderedProjectCollapseKeys } from './project-collapse-all'
 
 export function useMarkedSidebarRows(
@@ -46,7 +49,11 @@ export function useMarkedSidebarRows(
   const effectiveHidePoppedOut =
     hidePoppedOut === true &&
     canHidePoppedOut({ effectiveWindowKey: thisWindowKey, projectScope: projectWindowScope })
-  const markedSectionRows = useMemo(
+  const compactTree = useAppStoreFields(
+    ['settings', 'worktreeCardsIntroChoice'],
+    selectDrawsWorktreeCardTree
+  )
+  const windowRows = useMemo(
     () =>
       projectWindowScope
         ? rowModel.sectionRows
@@ -77,6 +84,10 @@ export function useMarkedSidebarRows(
       hasFilters,
       effectiveHidePoppedOut
     ]
+  )
+  const markedSectionRows = useMemo(
+    () => (compactTree && groupBy === 'repo' ? toCompactTreeRows(windowRows) : windowRows),
+    [compactTree, groupBy, windowRows]
   )
   const projectCollapseKeys = useMemo(
     () =>
