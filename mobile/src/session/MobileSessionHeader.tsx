@@ -26,6 +26,7 @@ import {
   type MobileSessionTabSummaryChannel,
   type MobileSessionTabSummariesController
 } from './tabs/use-mobile-session-tab-summaries'
+import { useBackPressLog } from './use-back-press-log'
 import { usePressThroughCancelledTouch } from './use-press-through-cancelled-touch'
 import { useNow } from '../hooks/use-now'
 import type { MobileSessionSidebar } from './tabs/use-mobile-session-sidebar'
@@ -92,7 +93,8 @@ export function MobileSessionHeader({
   // While offline the header already says so; a resume queued for the reconnect isn't a refresh.
   const showRefreshLine = useRefreshHint(catchingUp && connState === 'connected')
   const moreRef = useRef<HostInstance>(null)
-  const backPress = usePressThroughCancelledTouch(handleBack)
+  const backLog = useBackPressLog(controller.connection.client)
+  const backPress = usePressThroughCancelledTouch(() => backLog.pressed(handleBack))
   const titleRef = useRef<HostInstance>(null)
   // A bot's home trades ⋯ for its Items; the title still opens the menu, centred under it.
   const botItems = itemsOnPhone && routeBot ? routeBot : null
@@ -161,6 +163,7 @@ export function MobileSessionHeader({
         }
         icon={ChevronLeft}
         extraTargetRight={BACK_EXTRA_TARGET}
+        ref={backLog.ref}
         {...backPress}
       />
     </>

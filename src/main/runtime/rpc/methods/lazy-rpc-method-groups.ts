@@ -88,16 +88,19 @@ const SERVICE_GROUPS = [
     const [
       { MOBILE_RELAY_HOSTS_METHODS },
       { MOBILE_PROJECT_SECTIONS_METHODS },
-      { MOBILE_WEB_BUNDLE_METHODS }
+      { MOBILE_WEB_BUNDLE_METHODS },
+      { BACK_PRESS_LOG_METHODS }
     ] = await Promise.all([
       import('./pairing/mobile-relay-hosts'),
       import('./mobile-delivery/mobile-project-sections'),
-      import('./mobile-delivery/mobile-web-bundle')
+      import('./mobile-delivery/mobile-web-bundle'),
+      import('./mobile-delivery/back-press-log')
     ])
     return [
       ...MOBILE_RELAY_HOSTS_METHODS,
       ...MOBILE_PROJECT_SECTIONS_METHODS,
-      ...MOBILE_WEB_BUNDLE_METHODS
+      ...MOBILE_WEB_BUNDLE_METHODS,
+      ...BACK_PRESS_LOG_METHODS
     ]
   }),
   group(
