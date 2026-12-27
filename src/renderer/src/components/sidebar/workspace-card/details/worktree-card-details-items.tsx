@@ -29,9 +29,10 @@ export function renderWorktreeCardIndicators(
     showIssue,
     newCardStyle,
     newCardStyleV2,
-    reviewInStatusLane,
-    hasPorts
+    reviewInStatusLane
   } = card
+  // Compact tree lists ports in the hover card only.
+  const hasPorts = card.hasPorts && !card.compactTree
   if (!hasDetails && !hasPorts) {
     return null
   }
@@ -349,7 +350,13 @@ export function WorktreeCardIdentityHover({
       autoNameFailure={card.autoNameFailure}
       branchName={branchName}
       workspaceTitle={workspaceTitle}
-      identityNotes={card.compactLine ? lineIdentityNotes(card) : undefined}
+      identityNotes={
+        card.compactLine
+          ? lineIdentityNotes(card)
+          : card.compactTree && card.hostContextLabel
+            ? [card.hostContextLabel]
+            : undefined
+      }
       renameFrom={card.lineTask ? worktree.displayName : undefined}
       workspaceTitleRenameDisabled={card.isDeleting || affiliateListMode}
       detailsAfter={

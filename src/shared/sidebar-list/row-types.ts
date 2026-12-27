@@ -56,6 +56,10 @@ export type GroupHeaderRow = {
   hostWorktreeCounts?: ReadonlyMap<ExecutionHostId, number>
   hostWorktreeIds?: ReadonlyMap<ExecutionHostId, readonly string[]>
   worktreeIds?: readonly string[]
+  /** Compact tree only: a project's own row, or no row because its one workspace's row names it. */
+  treeRow?: 'group' | 'merged'
+  /** Compact tree only: the project's hidden-worktree lines, shown as a count on its row. */
+  hiddenWorktreeNotices?: readonly HiddenWorktreesNoticeRow[]
 }
 
 export type WorktreeRow = {
@@ -76,6 +80,8 @@ export type WorktreeRow = {
   lineageDescendantIdentities?: WorktreeLineageSource
   hostContextLabel?: string
   showProjectName?: boolean
+  /** Compact tree: the project header this row stands in for. */
+  mergedProject?: GroupHeaderRow
 }
 
 export type ImportedWorktreesCardCandidate = {
@@ -113,6 +119,10 @@ export type NewExternalWorktreesInboxRow = {
   hostContextLabel?: string
   hostContextHostId?: ExecutionHostId
 }
+
+export type HiddenWorktreesNoticeRow =
+  | Extract<ImportedWorktreesCardRow, { placement: 'repo-group' }>
+  | NewExternalWorktreesInboxRow
 
 export type PendingCreationRow = {
   type: 'pending-creation'
