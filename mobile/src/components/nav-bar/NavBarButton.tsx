@@ -26,6 +26,8 @@ type NavBarButtonProps = {
   accessibilityLabel: string
   onPress: () => void
   size?: number
+  /** Widens the target into empty space on the right; the layout stays the same. */
+  extraTargetRight?: number
   /** The screen or panel this button opens is showing. */
   active?: boolean
   disabled?: boolean
@@ -43,6 +45,7 @@ export function NavBarButton({
   accessibilityLabel,
   onPress,
   size = NAV_BAR_BUTTON_SIZE,
+  extraTargetRight = 0,
   active = false,
   disabled = false,
   busy = false,
@@ -56,6 +59,10 @@ export function NavBarButton({
       // Keep opacity on Pressable (collapsable={false}) so pressing never reparents children during Android Fabric screen pops.
       style={({ pressed }) => [
         styles.target,
+        extraTargetRight > 0 && {
+          paddingRight: TARGET_PAD + extraTargetRight,
+          marginRight: -TARGET_PAD - extraTargetRight
+        },
         pressed && styles.pressed,
         disabled && styles.disabled
       ]}
