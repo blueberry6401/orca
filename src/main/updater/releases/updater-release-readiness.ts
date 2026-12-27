@@ -1,3 +1,4 @@
+import { PERSONAL_RELEASES_URL } from '#shared/updater/personal-update-repo'
 import { parse } from 'yaml'
 import {
   getUpdateManifestNamesForPlatform,
@@ -21,7 +22,7 @@ import { raceWithAbort } from './updater-release-delay'
 
 const inFlightAssetHeads = new Map<string, Promise<ReleaseReadiness>>()
 
-const RELEASES_DOWNLOAD_BASE = 'https://github.com/stablyai/orca/releases/download'
+const RELEASES_DOWNLOAD_BASE = `${PERSONAL_RELEASES_URL}/download`
 export const FETCH_TIMEOUT_MS = 5000
 
 export function getReleaseDownloadUrl(tag: string): string {
@@ -198,9 +199,7 @@ async function getReleaseAssetReadiness(
   }
   const isRelativeAsset = !/^https?:\/\//i.test(assetName)
   const isGitHubReleaseAsset =
-    forceManualRedirect ||
-    isRelativeAsset ||
-    /^https:\/\/github\.com\/stablyai\/orca\/releases\/download\//i.test(assetName)
+    forceManualRedirect || isRelativeAsset || assetName.startsWith(`${RELEASES_DOWNLOAD_BASE}/`)
   const pathname = isRelativeAsset ? manifestAssetPathname(assetName) : assetName
   const assetUrl = isRelativeAsset
     ? getReleaseAssetUrl(tag, pathname.split('/').findLast(Boolean) ?? pathname)
