@@ -250,7 +250,8 @@ export async function syncRuntimeBackedSettings(
           hasWorkspaceDirUpdates ||
           typeof runtimeUpdates.nativeChatAutoContinueAfterUsageLimit === 'boolean' ||
           typeof runtimeUpdates.worktreeCardDetailsRow === 'boolean' ||
-          typeof runtimeUpdates.experimentalWorktreeCardV2 === 'boolean'
+          typeof runtimeUpdates.experimentalWorktreeCardV2 === 'boolean' ||
+          typeof runtimeUpdates.worktreeCardCompactTree === 'boolean'
             ? await chatSettings.call<SettingsResult>(
                 requestedEnvironment,
                 'settings.update',

@@ -66,6 +66,12 @@ export function createWebSettingsApi(): Pick<Partial<PreloadApi>, 'agentAwake'> 
         ) {
           delete sanitizedUpdates.experimentalWorktreeCardV2
         }
+        if (
+          runtimeEnvironment &&
+          runtimeEnvironment.id !== webRuntimeState.worktreeCardCompactTreeRuntimeEnvironmentId
+        ) {
+          delete sanitizedUpdates.worktreeCardCompactTree
+        }
         if ('worktreeVisibilityDefaults' in sanitizedUpdates) {
           sanitizedUpdates.worktreeVisibilityDefaults = {
             ...settingsForActiveVisibilityOwner(getStoredSettings()).worktreeVisibilityDefaults,
