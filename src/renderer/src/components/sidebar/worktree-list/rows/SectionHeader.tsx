@@ -1,9 +1,7 @@
 import React from 'react'
-import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
+import { ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
-import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
-import { getRepoForkParent } from '../../../../../../shared/project/host-setup/repo-fork-parent'
 
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
@@ -15,15 +13,14 @@ import { canCollapseSectionHeader, getSidebarHeaderVisual } from './header-visua
 import { resolveProjectGroupHeaderColor } from './project-header-color'
 import { SectionHeaderActions } from './SectionHeaderActions'
 import { sectionHeaderDragModel } from './section-header-drag-model'
+import { CollapsedProjectStatus } from './CollapsedProjectStatus'
+import { SectionHeaderTitle } from './SectionHeaderTitle'
 import { SectionHeaderIcon } from './SectionHeaderIcon'
 import {
   getProjectGroupHeaderPaddingLeft,
   PINNED_SECTION_HEADER_PADDING_LEFT,
   WORKTREE_SECTION_HEADER_PADDING_LEFT
 } from './indentation'
-import { FolderPathStatusIndicator } from './FolderPathStatusIndicator'
-import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
-import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
 import {
   folderBackedProjectGroupOf,
   folderBackedProjectGroupPathStatus
@@ -50,6 +47,7 @@ export function renderWorktreeSectionHeaderRow(
   t?: Translate
 ): React.JSX.Element {
   const { ctx, row, vItem, isActiveStickyHeader } = args
+  const isTree = row.treeRow === 'group'
   const isRepoHeader = ctx.groupBy === 'repo' && row.repo !== undefined
   const isProjectGroupHeader = ctx.groupBy === 'repo' && row.projectGroup !== undefined
   const projectGroupId =
@@ -154,6 +152,8 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
+              // Named like a card's body, so marks shared with a merged row size alike.
+              isTree && '@container/card-body',
               drag.isDraggable && 'select-none',
               canToggle && !drag.isDraggable && 'cursor-pointer',
               ctx.highlightedRevealRowKey === row.key &&
@@ -215,8 +215,8 @@ export function renderWorktreeSectionHeaderRow(
               {...drag.handleAttributes}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-1.5 self-stretch',
-                // Reserve the actions' width only while they overlay the host label.
-                hostContext &&
+                // Reserve the actions' width only while they overlay the host label or Compact tree's marks.
+                (hostContext || isTree) &&
                   'can-hover:group-hover:pr-18 can-hover:group-has-[:focus-visible]:pr-18 can-hover:group-has-[button[aria-expanded=true]]:pr-18',
                 drag.isDraggable && 'cursor-grab active:cursor-grabbing'
               )}
@@ -230,27 +230,21 @@ export function renderWorktreeSectionHeaderRow(
               )}
 
               <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
-                    {label}
-                  </div>
-                  {isPinnedHeader ? collapseAffordance : null}
-                  {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
-                  <RepoForkIndicator upstream={getRepoForkParent(row.repo)} />
-                  <FolderPathStatusIndicator status={projectGroupPathStatus} />
-                  <FolderGroupWslBridgeOfflineIndicator
-                    group={folderBackedProjectGroup}
-                    label={label}
-                    hostId={projectGroupHostId}
-                    onDelete={ctx.onDeleteProjectGroup}
-                  />
-                  {isRepoHeader ? (
-                    <RepoScanUnavailableIndicator repo={row.repo!} headerHostId={row.hostId} />
-                  ) : null}
-                </div>
+                <SectionHeaderTitle
+                  ctx={ctx}
+                  row={row}
+                  label={label}
+                  titleTone={headerTitleTone}
+                  hostContext={hostContext}
+                  collapseAffordance={isPinnedHeader || isTree ? collapseAffordance : null}
+                  folderGroup={folderBackedProjectGroup}
+                  folderGroupHostId={projectGroupHostId}
+                  folderPathStatus={projectGroupPathStatus}
+                />
               </div>
             </div>
 
+            <CollapsedProjectStatus row={row} collapsed={isHeaderCollapsed} />
             {isPinnedHeader ? null : (
               <SectionHeaderActions
                 ctx={ctx}
@@ -261,7 +255,7 @@ export function renderWorktreeSectionHeaderRow(
                 folderBackedProjectGroup={folderBackedProjectGroup}
                 folderPathStatus={projectGroupPathStatus}
               >
-                {collapseAffordance}
+                {isTree ? null : collapseAffordance}
               </SectionHeaderActions>
             )}
           </div>
