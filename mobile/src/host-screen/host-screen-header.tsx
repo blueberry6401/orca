@@ -14,7 +14,7 @@ import {
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import { hostDiagnosticsAction, hostEditAction } from '../host-list-action-sheet-actions'
 import { NavBar, NavBarSubtitleText } from '../components/nav-bar/NavBar'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
+import { BACK_EXTRA_TARGET, NavBarButton } from '../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { StatusDot } from '../components/feedback/StatusDot'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
@@ -233,6 +233,7 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
               icon={ChevronLeft}
               accessibilityLabel={t('common.back', 'Back')}
               onPress={actions.leaveHost}
+              extraTargetRight={embedded && onHideSidebar ? 0 : BACK_EXTRA_TARGET}
             />
             {embedded && onHideSidebar ? (
               <NavBarButton
