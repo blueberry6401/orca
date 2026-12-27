@@ -4,8 +4,11 @@ import { ChevronLeft } from 'lucide-react-native'
 import { feedback, radii, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { usePressThroughCancelledTouch } from './use-press-through-cancelled-touch'
 
 export const NAV_BAR_BUTTON_SIZE = 36
+/** Into the empty space before a title, so Back is easier to reach with a thumb. */
+export const BACK_EXTRA_TARGET = 40
 /** The icon grid: a 22 pt box with a 2 pt line, as the tab count's square. */
 export const NAV_BAR_ICON_SIZE = 22
 const ICON_STROKE = 2
@@ -26,6 +29,8 @@ type NavBarButtonProps = {
   accessibilityLabel: string
   onPress: () => void
   size?: number
+  /** Widens the target into empty space on the right; the layout stays the same. */
+  extraTargetRight?: number
   /** The screen or panel this button opens is showing. */
   active?: boolean
   disabled?: boolean
@@ -43,6 +48,7 @@ export function NavBarButton({
   accessibilityLabel,
   onPress,
   size = NAV_BAR_BUTTON_SIZE,
+  extraTargetRight = 0,
   active = false,
   disabled = false,
   busy = false,
@@ -50,16 +56,23 @@ export function NavBarButton({
 }: NavBarButtonProps) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const iconSize = Icon === ChevronLeft ? BACK_ICON_SIZE : NAV_BAR_ICON_SIZE
+  const isBack = Icon === ChevronLeft
+  const iconSize = isBack ? BACK_ICON_SIZE : NAV_BAR_ICON_SIZE
+  // Back sits at the screen's left edge, where iPhones drop touches.
+  const press = usePressThroughCancelledTouch(onPress, isBack && !disabled)
   return (
     <Pressable
       // Keep opacity on Pressable (collapsable={false}) so pressing never reparents children during Android Fabric screen pops.
       style={({ pressed }) => [
         styles.target,
+        extraTargetRight > 0 && {
+          paddingRight: TARGET_PAD + extraTargetRight,
+          marginRight: -TARGET_PAD - extraTargetRight
+        },
         pressed && styles.pressed,
         disabled && styles.disabled
       ]}
-      onPress={onPress}
+      {...press}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
