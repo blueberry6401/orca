@@ -186,6 +186,7 @@ export function HoverCardBody({
           name={workspace?.displayName}
           branch={props.branchName}
           title={title}
+          notes={props.identityNotes}
         />
       </div>
       {lines}
@@ -198,17 +199,19 @@ function PlaceLine({
   project,
   name,
   branch,
-  title
+  title,
+  notes
 }: {
   project: string | undefined
   name: string | undefined
   branch: string | undefined
   title: string
+  notes?: readonly string[]
 }): React.JSX.Element | null {
   const shownName = isSameName(name, title) || isSameName(name, branch) ? undefined : name
   const shownBranch = isSameName(branch, title) ? undefined : branch
   const { copyText, status } = useClipboardTextCopyFeedback(branch ?? '')
-  const place = [project, shownName, shownBranch].filter(Boolean).join(' · ')
+  const place = [project, shownName, shownBranch, ...(notes ?? [])].filter(Boolean).join(' · ')
   if (!place) {
     return null
   }

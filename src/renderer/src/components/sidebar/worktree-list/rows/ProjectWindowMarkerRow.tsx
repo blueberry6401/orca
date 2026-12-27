@@ -121,7 +121,7 @@ export function createProjectAggregateCountsSelector(
   }
 }
 
-function parseProjectAggregateCounts(encoded: string): ProjectAggregateCounts {
+export function parseProjectAggregateCounts(encoded: string): ProjectAggregateCounts {
   const [needsYou, failed, working, done] = encoded.split(':').map((value) => Number(value) || 0)
   return { needsYou, failed, working, done }
 }
