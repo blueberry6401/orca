@@ -9,11 +9,18 @@ import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-t
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { getWorkspaceStatusFromGroupKey } from '../../../../../../shared/workspace/status/workspace-statuses'
 import { translateWorkspaceStatusHeaderLabel } from '../../workspace-status/presentation/workspace-board-status-label'
-import { getStickyHeaderRowProps, type StickyPushRange } from '../viewport/virtual-rows'
+import {
+  getStickyHeaderRowProps,
+  getVirtualRowTransform,
+  type StickyPushRange
+} from '../viewport/virtual-rows'
+import { COMPACT_TREE_REVEAL } from './compact-tree-reveal'
+import { HiddenWorktreesMark } from './HiddenWorktreesMark'
 import { canCollapseSectionHeader, getSidebarHeaderVisual } from './header-visuals'
 import { resolveProjectGroupHeaderColor } from './project-header-color'
 import { SectionHeaderActions } from './SectionHeaderActions'
 import { sectionHeaderDragModel } from './section-header-drag-model'
+import { CollapsedProjectStatus } from './CollapsedProjectStatus'
 import { SectionHeaderIcon } from './SectionHeaderIcon'
 import {
   getProjectGroupHeaderPaddingLeft,
@@ -49,6 +56,7 @@ export function renderWorktreeSectionHeaderRow(
   t?: Translate
 ): React.JSX.Element {
   const { ctx, row, vItem, isActiveStickyHeader } = args
+  const isTree = row.treeRow === 'group'
   const isRepoHeader = ctx.groupBy === 'repo' && row.repo !== undefined
   const isProjectGroupHeader = ctx.groupBy === 'repo' && row.projectGroup !== undefined
   const projectGroupId =
@@ -105,6 +113,22 @@ export function renderWorktreeSectionHeaderRow(
       onToggle={toggleHeader}
     />
   ) : null
+  if (row.treeRow === 'merged') {
+    // The project's one workspace row stands in for its header; only the space above it is left.
+    return (
+      <div
+        key={vItem.key}
+        role="presentation"
+        id={getWorktreeOptionId(row.key)}
+        data-worktree-virtual-row
+        data-worktree-virtual-row-key={String(vItem.key)}
+        data-index={vItem.index}
+        ref={args.measureVirtualRowElement}
+        className="pointer-events-none absolute top-0 right-0 left-0"
+        style={{ transform: getVirtualRowTransform(vItem.start) }}
+      />
+    )
+  }
   return (
     <div
       key={vItem.key}
@@ -150,6 +174,8 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
+              // Named like a card's body, so marks shared with a merged row size alike.
+              isTree && '@container/card-body',
               drag.isDraggable && 'select-none',
               canToggle && !drag.isDraggable && 'cursor-pointer',
               ctx.highlightedRevealRowKey === row.key &&
@@ -211,8 +237,8 @@ export function renderWorktreeSectionHeaderRow(
               {...drag.handleAttributes}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-1.5 self-stretch',
-                // Reserve the actions' width only while they overlay the host label.
-                hostContext &&
+                // Reserve the actions' width only while they overlay the host label or Compact tree's marks.
+                (hostContext || isTree) &&
                   'can-hover:group-hover:pr-18 can-hover:group-has-[:focus-visible]:pr-18 can-hover:group-has-[button[aria-expanded=true]]:pr-18',
                 drag.isDraggable && 'cursor-grab active:cursor-grabbing'
               )}
@@ -230,9 +256,15 @@ export function renderWorktreeSectionHeaderRow(
                   <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
                     {label}
                   </div>
-                  {isPinnedHeader ? collapseAffordance : null}
-                  {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
+                  {isPinnedHeader || isTree ? collapseAffordance : null}
+                  {hostContext ? (
+                    <ProjectHeaderHostLabel
+                      context={hostContext}
+                      className={isTree ? COMPACT_TREE_REVEAL : undefined}
+                    />
+                  ) : null}
                   <RepoForkIndicator upstream={row.repo?.upstream} />
+                  <HiddenWorktreesMark row={row} label={label} actions={ctx.hiddenWorktrees} />
                   <FolderPathStatusIndicator status={projectGroupPathStatus} />
                   <FolderGroupWslBridgeOfflineIndicator
                     group={folderBackedProjectGroup}
@@ -247,6 +279,7 @@ export function renderWorktreeSectionHeaderRow(
               </div>
             </div>
 
+            {isTree && isHeaderCollapsed ? <CollapsedProjectStatus row={row} /> : null}
             {isPinnedHeader ? null : (
               <SectionHeaderActions
                 ctx={ctx}
@@ -257,7 +290,7 @@ export function renderWorktreeSectionHeaderRow(
                 folderBackedProjectGroup={folderBackedProjectGroup}
                 folderPathStatus={projectGroupPathStatus}
               >
-                {collapseAffordance}
+                {isTree ? null : collapseAffordance}
               </SectionHeaderActions>
             )}
           </div>

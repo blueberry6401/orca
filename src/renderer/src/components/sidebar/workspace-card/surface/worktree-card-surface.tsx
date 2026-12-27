@@ -119,13 +119,15 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
         WORKTREE_CARD_SURFACE_CLASS_NAME,
         'flex flex-col',
         // A bot's line is as tall as its chat's row.
-        titleOnlyCard
-          ? card.compactLine
-            ? 'py-px'
-            : 'py-2'
-          : newCardStyleV2
-            ? 'py-1.5'
-            : 'pt-1.25 pb-1.5',
+        card.compactTree
+          ? 'py-0.75'
+          : titleOnlyCard
+            ? card.compactLine
+              ? 'py-px'
+              : 'py-2'
+            : newCardStyleV2
+              ? 'py-1.5'
+              : 'pt-1.25 pb-1.5',
         card.compactLine
           ? BOT_ROW_END_CLASS_NAME.card
           : newCardStyleV2 && !frame.statusLane && 'pr-2',
@@ -150,6 +152,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       data-worktree-card-marker={isWindowMarker ? 'true' : undefined}
       data-worktree-owner-window={windowMarkerOwnerKey ?? undefined}
       data-worktree-card-v2={newCardStyleV2 ? '' : undefined}
+      data-worktree-card-tree={card.compactTree ? '' : undefined}
       data-worktree-card-single-line={titleOnlyCard || undefined}
       data-worktree-card-active={
         !isWindowMarker && isActiveSurface && !isLineageDropTarget
