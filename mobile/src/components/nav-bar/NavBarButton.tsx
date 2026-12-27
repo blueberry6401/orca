@@ -23,8 +23,11 @@ import { feedback, radii, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useSideRailButton } from '../../layout/side-rail-button-size'
+import { usePressThroughCancelledTouch } from './use-press-through-cancelled-touch'
 
 export const NAV_BAR_BUTTON_SIZE = 36
+/** Into the empty space before a title, so Back is easier to reach with a thumb. */
+export const BACK_EXTRA_TARGET = 40
 /** The icon grid: a 22 pt box with a 2 pt line, as the tab count's square. */
 export const NAV_BAR_ICON_SIZE = 22
 const ICON_STROKE = 2
@@ -51,6 +54,8 @@ type NavBarButtonProps = {
   accessibilityLabel: string
   onPress: () => void
   size?: number
+  /** Widens the target into empty space on the right; the layout stays the same. */
+  extraTargetRight?: number
   /** The screen or panel this button opens is showing. */
   active?: boolean
   /** It turns `active` on and off by itself, e.g. a filter; screen readers say which. */
@@ -81,6 +86,7 @@ export function NavBarButton({
   accessibilityHint,
   badge,
   size: ownSize,
+  extraTargetRight = 0,
   active = false,
   toggle = false,
   disabled = false,
@@ -96,7 +102,10 @@ export function NavBarButton({
   // The main action keeps its colour while its work runs, as a page's own button does.
   const dimmed = disabled && !(busy && main)
   const size = ownSize ?? (inRail ? railButton.size : NAV_BAR_BUTTON_SIZE)
-  const iconSize = Icon === ChevronLeft ? BACK_ICON_SIZE : NAV_BAR_ICON_SIZE
+  const isBack = Icon === ChevronLeft
+  const iconSize = isBack ? BACK_ICON_SIZE : NAV_BAR_ICON_SIZE
+  // Back sits at the screen's left edge, where iPhones drop touches.
+  const press = usePressThroughCancelledTouch(onPress, isBack && !disabled)
   const draw = (Drawn: ComponentType<IconProps>) => (
     <Drawn
       size={iconSize}
@@ -111,10 +120,20 @@ export function NavBarButton({
   )
   return (
     <Pressable
-      {...(Icon === ChevronLeft && MOVES_ON)}
+      {...(isBack && MOVES_ON)}
       // Keep opacity on Pressable (collapsable={false}) so pressing never reparents children during Android Fabric screen pops.
-      style={({ pressed }) => [styles.target, pressed && styles.pressed, dimmed && styles.disabled]}
-      onPress={onPress}
+      style={({ pressed }) => [
+        styles.target,
+        // The side strip has the page beside it, not empty space.
+        extraTargetRight > 0 &&
+          !inRail && {
+            paddingRight: TARGET_PAD + extraTargetRight,
+            marginRight: -TARGET_PAD - extraTargetRight
+          },
+        pressed && styles.pressed,
+        dimmed && styles.disabled
+      ]}
+      {...press}
       onLongPress={onLongPress}
       accessibilityHint={accessibilityHint}
       // A screen reader can't hold a button; it finds the same thing in the actions menu.

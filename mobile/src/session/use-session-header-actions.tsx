@@ -46,23 +46,20 @@ type HeaderMenuPlace = {
 }
 
 /** The session bar's own buttons, and where its one menu hangs. */
-export function useSessionHeaderActions(
-  {
-    controller,
-    tabs,
-    sidebar,
-    inRail,
-    titleRef
-  }: {
-    controller: MobileSessionHeaderController
-    tabs: readonly MobileSessionTabSummary[]
-    sidebar: MobileSessionSidebar
-    /** They stand in the side strip. */
-    inRail: boolean
-    titleRef: RefObject<HostInstance | null>
-  },
-  press: (action: () => void) => () => void
-): { trailing: ReactNode; menu: HeaderMenuPlace; openMenu: (fromTitle?: boolean) => void } {
+export function useSessionHeaderActions({
+  controller,
+  tabs,
+  sidebar,
+  inRail,
+  titleRef
+}: {
+  controller: MobileSessionHeaderController
+  tabs: readonly MobileSessionTabSummary[]
+  sidebar: MobileSessionSidebar
+  /** They stand in the side strip. */
+  inRail: boolean
+  titleRef: RefObject<HostInstance | null>
+}): { trailing: ReactNode; menu: HeaderMenuPlace; openMenu: (fromTitle?: boolean) => void } {
   const t = useMobileTranslation()
   const { hostId, worktreeId, isFloatingWorkspaceRoute } = controller.route
   const { setHeaderMoreActionsTarget } = controller.sheets
@@ -99,7 +96,7 @@ export function useSessionHeaderActions(
           hostId={hostId}
           worktreeId={worktreeId}
           active={canDockPanel && activePanel === 'sourceControl'}
-          onPress={press(() => handlePanelTap('sourceControl'))}
+          onPress={() => handlePanelTap('sourceControl')}
         />
       ) : null}
       {working && !stepping && !isFloatingWorkspaceRoute ? (
@@ -107,7 +104,7 @@ export function useSessionHeaderActions(
           icon={Folder}
           active={activePanel === 'files'}
           accessibilityLabel={t('session.sidebar.files', 'Files')}
-          onPress={press(() => handlePanelTap('files'))}
+          onPress={() => handlePanelTap('files')}
         />
       ) : null}
       {botItems ? (
@@ -123,9 +120,9 @@ export function useSessionHeaderActions(
               : t('session.header.items', 'Items')
           }
           // Docked and open, it closes again as the sidebar row does.
-          onPress={press(() =>
+          onPress={() =>
             activePanel === 'items' ? handlePanelTap('items') : openBotPanel({ tab: 'items' })
-          )}
+          }
         />
       ) : null}
       {/* Beside Feed's steps a bot has no room for both; once its tab is known, its title opens the same menu. */}
@@ -135,7 +132,7 @@ export function useSessionHeaderActions(
           accessibilityLabel={t('session.header.moreActions', 'More session actions')}
           icon={MoreHorizontal}
           disabled={pendingTab !== null}
-          onPress={press(() => openMenu())}
+          onPress={() => openMenu()}
         />
       ) : null}
       {showsTabs ? (
@@ -145,7 +142,7 @@ export function useSessionHeaderActions(
           activeTabId={activeSessionTabId}
           opening={pendingTab !== null && !isPendingTabListed(pendingTab, tabs)}
           active={sidebar.docked && sidebar.open}
-          onPress={press(sidebar.toggle)}
+          onPress={sidebar.toggle}
         />
       ) : null}
     </>

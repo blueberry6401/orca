@@ -7,7 +7,7 @@ import { ChevronLeft, MessageSquare, PanelLeftOpen, SquareTerminal } from 'lucid
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
 import { useRefreshHint } from '../query/refresh-hint'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
+import { BACK_EXTRA_TARGET, NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useRedial } from '../components/host-connection/use-redial'
 import { sessionChatStatusWord } from './session-connection-verdict'
 import { pickMobileNativeChatState } from './native-chat/status/mobile-native-chat-state'
@@ -247,16 +247,19 @@ export function MobileSessionHeader({
     controller.tabSwitching.switchSessionTab
   )
   usePrimedNeighbourChats(hostId, worktreeId, [swipe.previous?.tab, swipe.next?.tab])
-  // On the web a drag's release also clicks the bar control it ended over; that click is the drag's.
+  // On the web a drag's release also clicks the title; that click is the drag's.
   const press = (action: () => void) => () => {
     if (!swipe.tapIsDragEnd()) {
       action()
     }
   }
-  const { trailing, menu, openMenu } = useSessionHeaderActions(
-    { controller, tabs, sidebar, inRail: inRail && terminalGround === null, titleRef },
-    press
-  )
+  const { trailing, menu, openMenu } = useSessionHeaderActions({
+    controller,
+    tabs,
+    sidebar,
+    inRail: inRail && terminalGround === null,
+    titleRef
+  })
   const workspace = routeBot
     ? routeBot.bot.name
     : worktreeName || t('session.header.terminalTitle', 'Terminal')
@@ -273,7 +276,7 @@ export function MobileSessionHeader({
       <NavBarButton
         accessibilityLabel={t('session.header.showSidebar', 'Show sidebar')}
         icon={PanelLeftOpen}
-        onPress={press(revealSidebar)}
+        onPress={revealSidebar}
       />
     ) : null
   const back = showsBack ? (
@@ -282,7 +285,8 @@ export function MobileSessionHeader({
         canReturnToChat ? t('session.header.backToChat', 'Back to chat') : t('common.back', 'Back')
       }
       icon={ChevronLeft}
-      onPress={press(handleBack)}
+      extraTargetRight={BACK_EXTRA_TARGET}
+      onPress={handleBack}
     />
   ) : null
   const viewSwitch =
@@ -343,44 +347,47 @@ export function MobileSessionHeader({
   )
   return (
     <View ref={topChrome.ref} onLayout={topChrome.onLayout}>
-      <GestureDetector gesture={swipe.gesture} touchAction="pan-y">
-        <View ref={keepsKeyboard}>
-          <SafeAreaView
+      <View ref={keepsKeyboard}>
+        <SafeAreaView
+          style={[
+            // Every tab is one ground from the top: the header sits on the canvas, with no line under it.
+            styles.sessionChrome,
+            terminalGround !== null && { backgroundColor: terminalGround },
+            topChrome.space && {
+              paddingLeft: topChrome.space.left,
+              paddingRight: topChrome.space.right,
+              minHeight: topChrome.space.minHeight
+            }
+          ]}
+          edges={topChrome.space ? [] : ['top']}
+        >
+          <NavBar
+            leading={leading}
+            center={
+              // Only the title: a thumb that slides while pressing Back is still pressing Back.
+              <GestureDetector gesture={swipe.gesture} touchAction="pan-y">
+                <View style={barStyles.swipeArea}>{title}</View>
+              </GestureDetector>
+            }
+            trailing={
+              terminalGround === null ? (
+                trailing
+              ) : (
+                <>
+                  {viewSwitch}
+                  {trailing}
+                </>
+              )
+            }
+            trailingInBar={terminalGround !== null}
             style={[
-              // Every tab is one ground from the top: the header sits on the canvas, with no line under it.
-              styles.sessionChrome,
-              terminalGround !== null && { backgroundColor: terminalGround },
-              topChrome.space && {
-                paddingLeft: topChrome.space.left,
-                paddingRight: topChrome.space.right,
-                minHeight: topChrome.space.minHeight
-              }
+              barStyles.inChrome,
+              terminalGround !== null && { backgroundColor: terminalGround }
             ]}
-            edges={topChrome.space ? [] : ['top']}
-          >
-            <NavBar
-              leading={leading}
-              center={title}
-              trailing={
-                terminalGround === null ? (
-                  trailing
-                ) : (
-                  <>
-                    {viewSwitch}
-                    {trailing}
-                  </>
-                )
-              }
-              trailingInBar={terminalGround !== null}
-              style={[
-                barStyles.inChrome,
-                terminalGround !== null && { backgroundColor: terminalGround }
-              ]}
-            />
-            {showRefreshLine ? <NavBarRefreshLine /> : null}
-          </SafeAreaView>
-        </View>
-      </GestureDetector>
+          />
+          {showRefreshLine ? <NavBarRefreshLine /> : null}
+        </SafeAreaView>
+      </View>
       <AppColorScheme>
         <MobileSessionHeaderMoreMenu controller={controller} tabs={tabs} {...menu} />
       </AppColorScheme>
@@ -389,6 +396,7 @@ export function MobileSessionHeader({
 }
 
 const barStyles = StyleSheet.create({
+  swipeArea: { maxWidth: '100%' },
   // The session chrome already draws the background.
   inChrome: {
     backgroundColor: 'transparent',
