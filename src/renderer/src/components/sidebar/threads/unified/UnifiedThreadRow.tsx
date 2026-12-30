@@ -13,16 +13,17 @@ import { useThreadRunning } from './use-thread-running'
 import { placeholderTabId } from './thread-archive-rule'
 import { threadCornerMark, type ThreadMark } from './thread-mark'
 import { useThreadRowFacts } from './thread-row-facts'
-import { threadRowPlaces } from './thread-row-places'
+import { ThreadProjectMark, threadRowPlaces, threadTreePlace } from './thread-row-places'
 import { ThreadRowControls } from './ThreadRowControls'
 import { ThreadRowFrame } from './ThreadRowFrame'
 import { ThreadRowLines } from './ThreadRowLines'
 import { ThreadHoverCard } from './ThreadHoverCard'
-import type { ThreadWslMark } from './ThreadWslMarks'
+import { ThreadRowWslMark, type ThreadWslMark } from './ThreadWslMarks'
 import { ThreadRowMarks } from './ThreadRowMarks'
 import { ThreadMarkState } from './ThreadRowState'
 import { ThreadMarkSwap } from './ThreadMarkSwap'
 import { ThreadRowTime } from './ThreadRowTime'
+import { ThreadTreeLine } from './ThreadTreeLine'
 import { UnifiedThreadMenu } from './UnifiedThreadMenu'
 import {
   currentThread,
@@ -65,6 +66,7 @@ export function UnifiedThreadRow({
   selected,
   revealed,
   wslMark = null,
+  tree = false,
   view
 }: {
   thread: SidebarThread
@@ -75,6 +77,8 @@ export function UnifiedThreadRow({
   selected: boolean
   revealed: boolean
   wslMark?: ThreadWslMark | null
+  /** Compact tree's one line. */
+  tree?: boolean
   view: UnifiedSidebarView
 }): React.JSX.Element {
   const [contextOpen, setContextOpen] = useState(false)
@@ -133,19 +137,51 @@ export function UnifiedThreadRow({
       ) : view.timestamp && !(mark && view.status) ? (
         <ThreadRowTime at={thread.latestTimestamp} layout="corner" />
       ) : null}
-      {mark ? <ThreadMarkState mark={mark} /> : null}
+      {mark ? <ThreadMarkState mark={mark} glyphOnly={tree} /> : null}
     </ThreadMarkSwap>
+  )
+  const title = facts.forked ? <ForkMarkedName name={facts.title} /> : facts.title
+  // Colour alone: a change of weight would wrap the title anew; hover and focus match selection.
+  const titleClassName = cn(
+    receded && (recedingBusy ? 'text-foreground/85' : 'text-foreground/65'),
+    receded &&
+      'can-hover:group-hover/compact-agent-row:text-foreground group-has-[:focus-visible]/compact-agent-row:text-foreground group-data-[state=open]/thread-hover:text-foreground'
+  )
+  const marks = <ThreadRowMarks thread={shown} wslMark={tree ? null : wslMark} view={view} />
+  const corner = (
+    <span className="flex h-5 min-w-0 items-center">
+      {hasMenu && !closing ? (
+        <RowHoverControls time={state} hoverOnly held={snoozeOpen} overlay={tree}>
+          <ThreadRowControls
+            thread={thread}
+            title={facts.title}
+            archived={archived}
+            snoozed={snoozed}
+            snoozable={snoozable}
+            running={busy}
+            woke={mark === 'woke'}
+            actions={actions}
+            snoozeOpen={snoozeOpen}
+            onSnoozeOpenChange={setSnoozeOpen}
+          />
+        </RowHoverControls>
+      ) : (
+        state
+      )}
+    </span>
   )
   const row = (
     <div
       className={cn(
-        'pb-1',
+        tree ? 'pb-0.5' : 'pb-1',
         // Under a heading, the card starts at its icon's left edge; Snoozed and Done have none, so the words align.
-        archived || snoozed ? 'pl-0.5' : view.threadGroupBy !== 'none' && 'pl-2.5'
+        archived || snoozed
+          ? 'pl-0.5'
+          : view.threadGroupBy !== 'none' && (tree && !namesProject ? 'pl-5.5' : 'pl-2.5')
       )}
     >
       <ThreadRowFrame
-        layout="detailed"
+        layout={tree ? 'tree' : 'detailed'}
         label={facts.label}
         selected={selected}
         revealed={revealed}
@@ -153,39 +189,33 @@ export function UnifiedThreadRow({
         lit={menuOpen}
         onOpen={() => actions.open(thread)}
       >
-        <ThreadRowLines
-          title={facts.forked ? <ForkMarkedName name={facts.title} /> : facts.title}
-          titleClassName={cn(
-            // Colour alone: a change of weight would wrap the title anew; hover and focus match selection.
-            receded && (recedingBusy ? 'text-foreground/85' : 'text-foreground/65'),
-            receded &&
-              'can-hover:group-hover/compact-agent-row:text-foreground group-has-[:focus-visible]/compact-agent-row:text-foreground group-data-[state=open]/thread-hover:text-foreground'
-          )}
-          {...threadRowPlaces({ ...facts, thread: shown, namesProject, view })}
-          marks={<ThreadRowMarks thread={shown} wslMark={wslMark} view={view} />}
-          corner={
-            <span className="flex h-5 min-w-0 items-center">
-              {hasMenu && !closing ? (
-                <RowHoverControls time={state} hoverOnly held={snoozeOpen}>
-                  <ThreadRowControls
-                    thread={thread}
-                    title={facts.title}
-                    archived={archived}
-                    snoozed={snoozed}
-                    snoozable={snoozable}
-                    running={busy}
-                    woke={mark === 'woke'}
-                    actions={actions}
-                    snoozeOpen={snoozeOpen}
-                    onSnoozeOpenChange={setSnoozeOpen}
-                  />
-                </RowHoverControls>
-              ) : (
-                state
-              )}
-            </span>
-          }
-        />
+        {tree ? (
+          <ThreadTreeLine
+            icon={
+              namesProject && view.projectName ? <ThreadProjectMark thread={shown} /> : undefined
+            }
+            title={title}
+            titleClassName={titleClassName}
+            place={threadTreePlace({ ...facts, thread: shown, view })}
+            wslMark={
+              wslMark ? (
+                <ThreadRowWslMark mark={wslMark} worktree={shown.worktree} repo={shown.repo} />
+              ) : undefined
+            }
+            marks={marks}
+            corner={corner}
+            controlsHeld={hasMenu && !closing && snoozeOpen}
+            hasControls={hasMenu && !closing}
+          />
+        ) : (
+          <ThreadRowLines
+            title={title}
+            titleClassName={titleClassName}
+            {...threadRowPlaces({ ...facts, thread: shown, namesProject, view })}
+            marks={marks}
+            corner={corner}
+          />
+        )}
       </ThreadRowFrame>
     </div>
   )

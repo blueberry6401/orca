@@ -41,6 +41,7 @@ export function UnifiedThreadGroupHeader({
   projectGroups,
   projectActions,
   groupDialogs,
+  bare = false,
   onToggleAll
 }: {
   row: ThreadListHeader
@@ -49,6 +50,8 @@ export function UnifiedThreadGroupHeader({
   projectGroups: readonly ProjectGroup[]
   projectActions: RepoHeaderProjectActions
   groupDialogs: ProjectGroupDialogs
+  /** Nothing under it, so nothing to fold. */
+  bare?: boolean
   onToggleAll: (() => void) | null
 }): React.JSX.Element {
   const { repo, projectGroup } = row
@@ -57,10 +60,13 @@ export function UnifiedThreadGroupHeader({
   const isSection = isSectionKey(row.key)
   const hasIcon = !isSection && row.visual !== null
   // Alt-click folds every project, as on the cards' headings.
-  const toggle = ({ altKey }: { altKey: boolean }): void =>
-    altKey && onToggleAll && !isSection
-      ? onToggleAll()
-      : appStoreActions.toggleCollapsedGroup(row.key)
+  const toggle = ({ altKey }: { altKey: boolean }): void => {
+    if (altKey && onToggleAll && !isSection) {
+      onToggleAll()
+    } else if (!bare) {
+      appStoreActions.toggleCollapsedGroup(row.key)
+    }
+  }
   return (
     <div
       data-thread-list-row={row.key}
@@ -81,7 +87,7 @@ export function UnifiedThreadGroupHeader({
           {...drag?.headerAttributes}
           {...(drag?.isDraggable ? keepPaneFocusPressProps : null)}
           onPointerDown={drag?.onPointerDown}
-          aria-expanded={!row.folded}
+          aria-expanded={bare ? undefined : !row.folded}
           onClick={(event) => {
             if (!shouldIgnoreRepoHeaderToggle(event)) {
               toggle(event)
@@ -131,7 +137,13 @@ export function UnifiedThreadGroupHeader({
             >
               {row.label}
             </span>
-            <SectionHeaderCollapseAffordance collapsed={row.folded} besideTitle onToggle={toggle} />
+            {bare ? null : (
+              <SectionHeaderCollapseAffordance
+                collapsed={row.folded}
+                besideTitle
+                onToggle={toggle}
+              />
+            )}
             {repo ? (
               <ThreadHeadingWslMark repo={repo} offline={offline} />
             ) : projectGroup && offline ? (
