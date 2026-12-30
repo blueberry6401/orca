@@ -24,9 +24,11 @@ import { useThreadHostName } from './use-thread-host-name'
 
 export function ThreadListMoreLine({
   row,
+  tree,
   onToggle
 }: {
   row: Extract<ThreadListRow, { kind: 'more' }>
+  tree: boolean
   onToggle: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -41,7 +43,7 @@ export function ThreadListMoreLine({
       className={cn(
         'flex h-7 min-w-0 items-center gap-1 rounded-lg border border-transparent px-2.25 text-left text-xs leading-none text-muted-foreground worktree-sidebar-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring',
         // Its fill and its words start where the rows' above it do.
-        'ml-2.5 w-[calc(100%-0.625rem)]'
+        tree ? 'ml-5.5 w-[calc(100%-1.375rem)]' : 'ml-2.5 w-[calc(100%-0.625rem)]'
       )}
     >
       <span className="truncate">{label}</span>
@@ -56,6 +58,14 @@ export function ThreadListMoreLine({
   )
 }
 
+function RowIcon({ children }: { children: ReactNode }): React.JSX.Element {
+  return (
+    <span className="flex size-3.5 shrink-0 items-center justify-center text-muted-foreground">
+      {children}
+    </span>
+  )
+}
+
 /** A workspace that has no thread, or its tabs while it has no name to go by. */
 export const ThreadListWorkspaceRow = memo(function ThreadListWorkspaceRow({
   worktree,
@@ -63,7 +73,8 @@ export const ThreadListWorkspaceRow = memo(function ThreadListWorkspaceRow({
   namesHomeHosts,
   selected,
   revealed,
-  ungrouped
+  ungrouped,
+  tree
 }: {
   worktree: Worktree
   repo: Repo | undefined
@@ -71,6 +82,8 @@ export const ThreadListWorkspaceRow = memo(function ThreadListWorkspaceRow({
   selected: boolean
   revealed: boolean
   ungrouped: boolean
+  /** On its project's line in Compact tree. */
+  tree: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const project = repo?.displayName
@@ -107,14 +120,14 @@ export const ThreadListWorkspaceRow = memo(function ThreadListWorkspaceRow({
       title={details}
       titleFixed={shared && tabs.length > 0}
     >
-      <div className="pb-0.5">
+      <div className={cn('pb-0.5', tree && 'pl-5.5')}>
         <ThreadRowFrame
           layout="compact"
           label={label}
           selected={selected && front}
           revealed={revealed && front}
           onOpen={onOpen}
-          lead={<span className="flex size-3.5 items-center justify-center">{icon}</span>}
+          lead={tree ? undefined : <RowIcon>{icon}</RowIcon>}
         >
           <div className="flex h-6.5 items-center gap-1.5">
             <span
@@ -124,6 +137,7 @@ export const ThreadListWorkspaceRow = memo(function ThreadListWorkspaceRow({
               {title}
             </span>
             {mark}
+            {tree ? <RowIcon>{icon}</RowIcon> : null}
             {host ? <CardHostBadge card={{ worktree, repo: undefined }} label={host} /> : null}
           </div>
         </ThreadRowFrame>
