@@ -20,6 +20,8 @@ export type UnifiedSidebarView = ThreadRowParts & {
   closedThreads: boolean
   /** Shows the pull request of a thread's workspace. */
   reviews: boolean
+  /** Draws each thread on one line under its project. Unset follows the Compact tree card style. */
+  compactTree?: boolean
   /** Where the start page puts a chat until the user says otherwise. */
   newChatsStartIn: 'last' | 'new'
 }
