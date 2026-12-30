@@ -16,6 +16,7 @@ import type { SavedThread, SidebarThread } from '../thread-record'
 import { useThreadsEngine } from '../use-threads-engine'
 import { unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import { canReopenThread } from './close-archived-pane'
+import { useOpenWorkers } from './use-open-workers'
 import { useThreadCommands } from './use-thread-commands'
 import { combineListedThreads, workerAttention } from './worker-attention'
 import { createDonePartition } from './done-partition'
@@ -174,7 +175,7 @@ export default function UnifiedThreadsHost(): null {
       ),
     [threadListOnly, attention, stableRunning, openThreads, isBotWorkspace]
   )
-  const listedThreads = useShallow(sameRows)(rawThreads)
+  const listedThreads = useShallow(sameRows)(useOpenWorkers(rawThreads, engine))
   const archivedClosed = useMemo(
     () =>
       tabsRestored && threadListOnly

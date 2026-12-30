@@ -24,7 +24,7 @@ function ViewCheckbox({
   view,
   children
 }: {
-  option: 'reviews' | 'plainTerminals' | 'closedThreads'
+  option: 'reviews' | 'plainTerminals' | 'workerThreads' | 'closedThreads'
   view: UnifiedSidebarView
   children: ReactNode
 }): React.JSX.Element {
@@ -91,6 +91,9 @@ function ThreadDisplaySubmenu({ view }: { view: UnifiedSidebarView }): React.JSX
         </ViewCheckbox>
         <ViewCheckbox option="plainTerminals" view={view}>
           {t('sidebar.unified.plainTerminals', 'Plain terminals')}
+        </ViewCheckbox>
+        <ViewCheckbox option="workerThreads" view={view}>
+          {t('sidebar.unified.workerThreads', 'Worker threads')}
         </ViewCheckbox>
       </DropdownMenuSubContent>
     </DropdownMenuSub>
