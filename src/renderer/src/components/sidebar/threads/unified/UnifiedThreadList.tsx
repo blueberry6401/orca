@@ -5,6 +5,7 @@ import {
   useMemo,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type ReactNode
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -24,6 +25,7 @@ import {
   createPausedAppStateView,
   type AppStateView
 } from '@/store/retained-views/app-state-view'
+import { selectDrawsWorktreeCardTree } from '@/store/appearance/worktree-card-style'
 import { selectWorkspaceListOpen } from '@/components/app-rail/app-rail-layout'
 import {
   getWorktreeExecutionHostId,
@@ -39,6 +41,7 @@ import {
 } from '../../worktree-list/rows/project-header-commands'
 import { ProjectsCollapseAllButton } from '../../worktree-list/controls/ProjectsCollapseAllButton'
 import { getWorktreeCardSurfaceInset } from '../../worktree-list/rows/indentation'
+import { LineageGuides } from '../../worktree-list/rows/lineage-guides'
 import { PendingWorktreeRow } from '../../worktree-list/rows/PendingWorktreeRow'
 import { SidebarWorktreeListDialogs } from '../../worktree-list/rows/ProjectGroupDialogs'
 import { useProjectGroupDialogs } from '../../worktree-list/rows/use-project-group-dialogs'
@@ -47,6 +50,7 @@ import { SidebarLoadingStatus } from '../../SidebarLoadingStatus'
 import { finishCustomSnooze } from '../snooze/custom-snooze-request'
 import { CustomSnoozeDialogHost } from '../snooze/CustomSnoozeDialog'
 import { useAdvanceAfterSnooze } from '../snooze/use-advance-after-snooze'
+import { THREAD_TREE_GAP_PX, THREAD_TREE_ROW_HEIGHT_PX, threadTreeSlots } from './thread-tree-rows'
 import { ThreadListMotion } from './ThreadListMotion'
 import { ThreadListProjectDrag, ThreadListProjectDropIndicator } from './ThreadListProjectDrag'
 import { selectWslBridgeOfflineHeaderRepo } from '@/components/wsl-move/wsl-bridge-offline'
@@ -84,6 +88,8 @@ const LINE_HEIGHT_PX = {
 }
 const SCROLLER_CLASS_NAME =
   'worktree-sidebar-scrollbar min-h-0 overflow-x-hidden overflow-y-auto pl-1'
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: React passes custom properties through.
+const TREE_TITLE_CENTER = { '--worktree-lineage-title-center': '14px' } as CSSProperties
 const rowKey = (row: ThreadListRow) => row.key
 const noInboxActions = new Map<string, never>()
 const nothing = () => {}
@@ -139,8 +145,11 @@ const DrawnRows = memo(
 )
 
 const rowHeightEstimate =
-  ({ projectName, workspaceName, threadGroupBy }: UnifiedSidebarView) =>
+  ({ projectName, workspaceName, threadGroupBy }: UnifiedSidebarView, tree: boolean) =>
   (row: ThreadListRow): number => {
+    if (tree && row.kind !== 'pending') {
+      return row.kind === 'gap' ? THREAD_TREE_GAP_PX : THREAD_TREE_ROW_HEIGHT_PX
+    }
     if (row.kind !== 'thread') {
       return LINE_HEIGHT_PX[row.kind]
     }
@@ -172,7 +181,12 @@ function Threads({
   const profile = useAppStoreKey('activeOrcaProfileId')
   useLayoutEffect(() => () => finishCustomSnooze(null), [profile])
   const byProject = view.threadGroupBy === 'repo'
-  const estimateRowHeightPx = useMemo(() => rowHeightEstimate(view), [view])
+  const treeCards = useAppStoreFields(
+    ['settings', 'worktreeCardsIntroChoice'],
+    selectDrawsWorktreeCardTree
+  )
+  const tree = view.compactTree ?? treeCards
+  const estimateRowHeightPx = useMemo(() => rowHeightEstimate(view, tree), [view, tree])
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   useThreadsViewTelemetry(visible && !view.workspaces ? scroller : null)
   const [snoozedScroller, setSnoozedScroller] = useState<HTMLDivElement | null>(null)
@@ -187,6 +201,10 @@ function Threads({
       heading && { heading, threads, rows: all }
     return { listed, sections: { snoozed: section(snoozed, snoozed), done: section(done, done) } }
   }, [rows])
+  const treeSlots = useMemo(
+    () => (tree && byProject ? threadTreeSlots(listed) : null),
+    [tree, byProject, listed]
+  )
   const settings = useAppStoreKey(
     'settings',
     useShallow((value) => ({
@@ -313,14 +331,21 @@ function Threads({
       : !!projectGroup && offlinePlaces.heading({ ...projectGroup, path: projectGroup.parentPath })
   }
   const renderLine = (row: Exclude<ThreadListRow, ThreadListHeader>): React.ReactNode => {
+    const onRail = treeSlots?.guides.has(row.key) === true
     switch (row.kind) {
       case 'gap':
-        return <div className="h-2" />
+        return <div className={tree ? 'h-1' : 'h-2'} />
       case 'more':
-        return <ThreadListMoreLine row={row} onToggle={() => toggleMore(row.key)} />
+        return (
+          <div className={cn(tree && 'pb-0.5')}>
+            <ThreadListMoreLine row={row} tree={onRail} onToggle={() => toggleMore(row.key)} />
+          </div>
+        )
       case 'pending':
         return (
-          <div className={cn('pb-1', view.threadGroupBy !== 'none' && 'pl-2.5')}>
+          <div
+            className={cn('pb-1', onRail ? 'pl-5.5' : view.threadGroupBy !== 'none' && 'pl-2.5')}
+          >
             <PendingWorktreeRow
               layout="threads"
               creationId={row.creationId}
@@ -338,6 +363,7 @@ function Threads({
             revealed={row.key === revealedKey}
             wslMark={wslMarkOf(row.key, row.worktree, repoOf(row.worktree))}
             ungrouped={!byProject}
+            tree={onRail}
           />
         )
       case 'thread':
@@ -356,13 +382,15 @@ function Threads({
               row.thread.repo,
               row.archived || row.snoozed
             )}
+            tree={tree}
             view={view}
           />
         )
     }
   }
-  const renderRow = (row: ThreadListRow): React.ReactNode =>
-    row.kind === 'header' ? (
+  const renderRow = (row: ThreadListRow): React.ReactNode => {
+    const guides = treeSlots?.guides.get(row.key)
+    return row.kind === 'header' ? (
       <UnifiedThreadGroupHeader
         key={row.key}
         row={row}
@@ -370,6 +398,7 @@ function Threads({
         projectGroups={projectGroups}
         projectActions={projectActions}
         groupDialogs={groupDialogs}
+        bare={treeSlots?.bare.has(row.key)}
         onToggleAll={collapse.toggle}
       />
     ) : (
@@ -386,13 +415,17 @@ function Threads({
         data-review-worktree={
           byReview && row.kind === 'thread' ? row.thread.worktree.id : undefined
         }
+        className={guides && 'relative'}
         style={{
-          paddingLeft: getWorktreeCardSurfaceInset({ isGrouped: true, groupDepth: row.depth })
+          paddingLeft: getWorktreeCardSurfaceInset({ isGrouped: true, groupDepth: row.depth }),
+          ...(guides ? TREE_TITLE_CENTER : undefined)
         }}
       >
+        {guides ? <LineageGuides guides={guides} before={0} hidden={false} /> : null}
         {renderLine(row)}
       </div>
     )
+  }
   const renderRows = (
     shown: readonly ThreadListRow[],
     scrollElement: HTMLDivElement | null
