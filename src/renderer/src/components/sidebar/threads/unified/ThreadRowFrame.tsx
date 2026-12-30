@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 
-/** `cards` sits among the workspace cards, on their columns; the thread list draws the other two. */
-type Layout = 'cards' | 'compact' | 'detailed'
+/** `cards` sits among the workspace cards, on their columns; the thread list draws the others. */
+type Layout = 'cards' | 'compact' | 'detailed' | 'tree'
 
 const LAYOUT_CLASS_NAMES: Record<Layout, string> = {
   cards: 'ml-1 pr-3.5 pl-1.25',
   // Both start under a heading's icon and end where its count does.
   compact: 'px-2.25',
-  detailed: 'px-2.25 py-1.75'
+  detailed: 'px-2.25 py-1.75',
+  tree: 'px-2.25 py-0.75'
 }
 
 /** The box every row of the thread list shares: one button under its words. */
