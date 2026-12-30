@@ -23,6 +23,7 @@ export function RowHoverControls({
   time,
   hoverOnly = false,
   held = false,
+  overlay = false,
   children
 }: {
   time?: ReactNode
@@ -30,6 +31,8 @@ export function RowHoverControls({
   hoverOnly?: boolean
   /** An open menu takes the row's hover, so it keeps the buttons where hover put them. */
   held?: boolean
+  /** Reach over what stands before the time instead of widening its column. */
+  overlay?: boolean
   children: ReactNode
 }): React.JSX.Element {
   return (
@@ -56,6 +59,7 @@ export function RowHoverControls({
         className={cn(
           // Its row lets clicks through everywhere else.
           '-me-[3px] inline-flex items-center gap-1.5 [grid-area:1/1] transition-opacity duration-150',
+          overlay && 'absolute right-0',
           // Unseen, it must not take a tap.
           hoverOnly
             ? 'pointer-events-none opacity-0 group-hover/compact-agent-row:pointer-events-auto'
