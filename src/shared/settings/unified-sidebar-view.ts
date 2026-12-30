@@ -16,6 +16,8 @@ export type UnifiedSidebarView = ThreadRowParts & {
   threadGroupBy: Exclude<WorktreeGroupBy, 'workspace-status'> | 'agent-status'
   /** Lists terminals that run no agent. */
   plainTerminals: boolean
+  /** Lists agents that another agent started. */
+  workerThreads: boolean
   /** Lists closed threads under the active workspace card. */
   closedThreads: boolean
   /** Shows the pull request of a thread's workspace. */
@@ -30,6 +32,7 @@ const DEFAULT_UNIFIED_SIDEBAR_VIEW: UnifiedSidebarView = {
   workspaces: true,
   threadGroupBy: 'repo',
   plainTerminals: false,
+  workerThreads: true,
   closedThreads: false,
   reviews: true,
   newChatsStartIn: 'new',
