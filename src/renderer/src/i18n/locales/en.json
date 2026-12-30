@@ -498,7 +498,8 @@
         "title": "Group threads by status",
         "body": "See at a glance what needs you and what’s done. Change it anytime in Thread options.",
         "accept": "Group by status"
-      }
+      },
+      "workerThreads": "Worker threads"
     },
     "agentElsewhere": "in {{workspace}}"
   },
