@@ -5,9 +5,39 @@ import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { SidebarThread } from '../thread-record'
 import { ThreadPlace } from './ThreadRowLines'
 
+export function ThreadProjectMark({
+  thread: { repo }
+}: {
+  thread: SidebarThread
+}): React.JSX.Element {
+  return repo ? <RepoMark repo={repo} /> : <Folder className="size-3.5" />
+}
+
+/** Compact tree: the workspace, unless it is the project's own checkout, and the computer. */
+export function threadTreePlace({
+  thread: { repo, worktree },
+  title,
+  workspace,
+  host,
+  view
+}: {
+  thread: SidebarThread
+  title: string
+  workspace: string | undefined
+  host: string | null
+  view: UnifiedSidebarView
+}): string {
+  const named =
+    view.workspaceName &&
+    !worktree.isMainWorktree &&
+    workspace !== repo?.displayName &&
+    workspace !== title
+  return [named && workspace, host].filter(Boolean).join(' · ')
+}
+
 /** Where a detailed row says its thread is: its project over the title, its workspace and computer under it. */
 export function threadRowPlaces({
-  thread: { repo },
+  thread,
   title,
   workspace,
   host,
@@ -22,6 +52,7 @@ export function threadRowPlaces({
   namesProject: boolean
   view: UnifiedSidebarView
 }): { above?: ReactNode; below?: ReactNode } {
+  const { repo } = thread
   // Outside a project, the workspace stands in for one.
   const project = namesProject && view.projectName ? (repo?.displayName ?? workspace) : undefined
   // A folder's own workspace goes by the project's name.
@@ -31,10 +62,7 @@ export function threadRowPlaces({
   const place = [named, host].filter(Boolean).join(' · ')
   return {
     above: project ? (
-      <ThreadPlace
-        icon={repo ? <RepoMark repo={repo} /> : <Folder className="size-3.5" />}
-        name={project}
-      />
+      <ThreadPlace icon={<ThreadProjectMark thread={thread} />} name={project} />
     ) : undefined,
     below: place ? (
       <ThreadPlace icon={host ? <Server className="size-3.5" /> : undefined} name={place} />

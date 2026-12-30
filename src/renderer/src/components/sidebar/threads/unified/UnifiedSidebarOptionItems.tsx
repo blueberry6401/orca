@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Eye, Layers, LayoutList } from 'lucide-react'
 import {
   DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
@@ -9,7 +10,8 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { appStoreActions } from '@/store/actions'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { selectDrawsWorktreeCardTree } from '@/store/appearance/worktree-card-style'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { WorkspaceViewSection } from '#shared/workspace-view/workspace-view-options'
 import { OptionChoiceSubmenu } from '../../worktree-list/controls/OptionChoiceSubmenu'
@@ -64,6 +66,10 @@ export function ClosedThreadsProperty(): React.JSX.Element | null {
 /** What a thread's row shows; every thread is drawn the same way. */
 function ThreadDisplaySubmenu({ view }: { view: UnifiedSidebarView }): React.JSX.Element {
   const t = useTranslate()
+  const treeCards = useAppStoreFields(
+    ['settings', 'worktreeCardsIntroChoice'],
+    selectDrawsWorktreeCardTree
+  )
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
@@ -71,6 +77,14 @@ function ThreadDisplaySubmenu({ view }: { view: UnifiedSidebarView }): React.JSX
         {t('threads.display', 'Thread display')}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
+        <DropdownMenuCheckboxItem
+          checked={view.compactTree ?? treeCards}
+          onSelect={(event) => event.preventDefault()}
+          onCheckedChange={(checked) => saveUnifiedSidebarView({ compactTree: checked === true })}
+        >
+          {t('settings.appearance.worktreeCardStyle.compactTree', 'Compact tree')}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
         <RowDisplayItems display={view} onChange={saveUnifiedSidebarView} />
         <ViewCheckbox option="reviews" view={view}>
           {t('sidebar.cardDisplay.pr', 'PR/MR')}
