@@ -114,7 +114,8 @@ export async function getRuntimeGitDiff(
 export async function getRuntimeGitBranchCompare(
   context: RuntimeGitContext,
   baseRef: string,
-  admissionTier: 'interactive' | 'background' = 'interactive'
+  admissionTier: 'interactive' | 'background' = 'interactive',
+  countUnapplied = false
 ): Promise<GitBranchCompareResult> {
   const target = context.target
   if (target.kind === 'local' || !context.worktreeId) {
@@ -122,7 +123,8 @@ export async function getRuntimeGitBranchCompare(
       worktreePath: resolveLocalWorktreePath(context),
       baseRef,
       connectionId: context.connectionId,
-      admissionTier
+      admissionTier,
+      countUnapplied
     })
   }
   return callRuntimeRpc(
@@ -131,7 +133,8 @@ export async function getRuntimeGitBranchCompare(
     {
       worktree: toRuntimeWorktreeSelector(context.worktreeId),
       baseRef,
-      admissionTier
+      admissionTier,
+      ...(countUnapplied ? { countUnapplied } : {})
     },
     { timeoutMs: 15_000 }
   )
