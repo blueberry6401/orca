@@ -64,3 +64,17 @@ export async function countCompareDivergence(
     behind: Number.parseInt(behind, 10) || 0
   }
 }
+
+/** Skips commits the base already holds under another id, as after a rebase or cherry-pick. */
+export async function countUnappliedCommits(
+  worktreePath: string,
+  baseOid: string,
+  headOid: string,
+  options: GitRuntimeOptions = {}
+): Promise<number> {
+  const { stdout } = await gitExecFileAsync(
+    ['rev-list', '--count', '--cherry-pick', '--right-only', `${baseOid}...${headOid}`],
+    { ...gitOptionsForWorktree(worktreePath, options) }
+  )
+  return Number.parseInt(stdout.trim(), 10) || 0
+}

@@ -31,6 +31,7 @@ export function registerGitRemoteCompareHandlers(
         baseRef: string
         connectionId?: string
         admissionTier?: GitAdmissionTier
+        countUnapplied?: boolean
       }
     ): Promise<GitBranchCompareResult> => {
       requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
@@ -52,7 +53,8 @@ export function registerGitRemoteCompareHandlers(
       }
       return getBranchCompare(worktreePath, args.baseRef, {
         ...gitOptions,
-        ...(args.admissionTier ? { admissionTier: args.admissionTier } : {})
+        ...(args.admissionTier ? { admissionTier: args.admissionTier } : {}),
+        countUnapplied: args.countUnapplied
       })
     }
   )

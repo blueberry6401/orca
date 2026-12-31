@@ -15,6 +15,7 @@ import {
 } from './commit-pair-cache'
 import {
   countCompareDivergence,
+  countUnappliedCommits,
   resolveCompareRef,
   resolveMergeBase,
   resolveRefOid
@@ -37,7 +38,7 @@ function isGitExitOne(error: unknown): boolean {
 export async function getBranchCompare(
   worktreePath: string,
   baseRef: string,
-  options: GitRuntimeOptions = {}
+  { countUnapplied, ...options }: GitRuntimeOptions & { countUnapplied?: boolean } = {}
 ): Promise<GitBranchCompareResult> {
   const summary: GitBranchCompareSummary = {
     baseRef,
@@ -177,6 +178,14 @@ export async function getBranchCompare(
     summary.changedFiles = entries.length
     summary.commitsAhead = divergence.ahead
     summary.commitsBehind = divergence.behind
+    if (countUnapplied && divergence.ahead > 0) {
+      summary.commitsUnapplied = await countUnappliedCommits(
+        worktreePath,
+        baseOid,
+        headOid,
+        options
+      )
+    }
     summary.status = 'ready'
     return { summary, entries }
   } catch (error) {

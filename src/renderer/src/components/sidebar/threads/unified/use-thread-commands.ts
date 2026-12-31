@@ -11,6 +11,7 @@ import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import type { AppState } from '@/store/types'
+import { confirmLeavingUnmerged } from '../../workspace-actions/merge-reminder/merge-reminder'
 import { snoozeBaseline } from '../snooze/thread-snooze'
 import { createNotificationWakes } from '../snooze/notification-wakes'
 import { hasNewMessage, type SnoozeFields } from '../snooze/snooze-history'
@@ -200,6 +201,20 @@ function threadCommands(profile: Owner['profile']) {
     void save(owner, paneKey, false)
     return undefined
   }
+  async function archiveOnceMerged(paneKey: string, options?: { undoToast?: boolean }) {
+    const owner = current()
+    const record = owner?.history.records.get(paneKey)
+    if (owner && record && !record.done && !record.pendingClose && !owner.isRunning(paneKey)) {
+      const { threads, terminals } = owner.history
+      const thread = [...threads, ...terminals].find((row) => row.paneKey === paneKey)
+      const paneKeys = [paneKey, record.pane, thread?.tabPaneKey].filter((key) => key !== undefined)
+      const answer = thread && (await confirmLeavingUnmerged('done', [thread.worktree], paneKeys))
+      if (answer === 'cancelled') {
+        return
+      }
+    }
+    await archive(paneKey, options)
+  }
   async function archive(paneKey: string, options?: { undoToast?: boolean }) {
     const owner = current()
     if (!owner) {
@@ -321,7 +336,7 @@ function threadCommands(profile: Owner['profile']) {
     wake: (paneKey) => void changeSnooze(paneKey, {}),
     workerParent: (pane, dispatch, workspace) => current()?.workerParent(pane, dispatch, workspace),
     suppressNotification: notifications.suppress,
-    archive: (paneKey, options) => void archive(paneKey, options),
+    archive: (paneKey, options) => void archiveOnceMerged(paneKey, options),
     undo: (choice, before, reopen) => void undo(choice, before, reopen)
   }
   return { actions, attach, flush: notifications.flush }

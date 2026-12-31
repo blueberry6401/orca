@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import { confirmLeavingUnmerged } from '../workspace-actions/merge-reminder/merge-reminder'
 import { ThreadCard, ThreadDoneButton } from './ThreadCard'
 import { ThreadMenu } from './ThreadMenu'
 import type { SidebarThread, useThreadHistory } from './thread-history'
@@ -36,6 +37,12 @@ export const ThreadRow = memo(function ThreadRow({
     ? t('threads.reopen', 'Reopen thread')
     : t('threads.moveToDone', 'Move to Done')
   const toggleDone = async () => {
+    if (!done) {
+      const answer = await confirmLeavingUnmerged('done', [thread.worktree], [thread.paneKey])
+      if (answer === 'cancelled') {
+        return
+      }
+    }
     try {
       await setDone(thread.paneKey, !done)
     } catch {

@@ -98,9 +98,11 @@ export const GitBlame = lazyZodSchema(() =>
   })
 )
 
+// Hosts that predate countUnapplied ignore it and answer without commitsUnapplied.
 export const GitBranchCompare = lazyZodSchema(() =>
   WorktreeSelector.extend({
     admissionTier: OptionalGitAdmissionTier,
+    countUnapplied: z.boolean().optional(),
     baseRef: z
       .unknown()
       .transform((v) => (typeof v === 'string' ? v : ''))
