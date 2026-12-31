@@ -1,4 +1,10 @@
 {
+  "mergeReminder": {
+    "commits_one": "{{count}} unmerged commit",
+    "commits_other": "{{count}} unmerged commits",
+    "files_one": "{{count}} uncommitted file",
+    "files_other": "{{count}} uncommitted files"
+  },
   "accounts": {
     "antigravity": {
       "switchSessions": {

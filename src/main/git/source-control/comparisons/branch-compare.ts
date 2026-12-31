@@ -19,6 +19,7 @@ import {
   resolveMergeBase,
   resolveRefOid
 } from './compare-ref-oids'
+import { countUnappliedCommits, refreshRemoteBase } from './unapplied-commits'
 import {
   isLocalBranchRef,
   readLocalCompareBase,
@@ -37,7 +38,7 @@ function isGitExitOne(error: unknown): boolean {
 export async function getBranchCompare(
   worktreePath: string,
   baseRef: string,
-  options: GitRuntimeOptions = {}
+  { countUnapplied, ...options }: GitRuntimeOptions & { countUnapplied?: boolean } = {}
 ): Promise<GitBranchCompareResult> {
   const summary: GitBranchCompareSummary = {
     baseRef,
@@ -47,6 +48,10 @@ export async function getBranchCompare(
     mergeBase: null,
     changedFiles: 0,
     status: 'loading'
+  }
+
+  if (countUnapplied) {
+    await refreshRemoteBase(worktreePath, baseRef, options)
   }
 
   // Never rejects; read alongside ref resolution so cache hits add no latency.
@@ -177,6 +182,13 @@ export async function getBranchCompare(
     summary.changedFiles = entries.length
     summary.commitsAhead = divergence.ahead
     summary.commitsBehind = divergence.behind
+    if (countUnapplied && divergence.ahead > 0) {
+      summary.commitsUnapplied = await countUnappliedCommits(
+        worktreePath,
+        { baseRef: resolvedBaseRef, baseOid, headOid },
+        options
+      )
+    }
     summary.status = 'ready'
     return { summary, entries }
   } catch (error) {

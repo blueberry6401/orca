@@ -28,7 +28,7 @@ import {
   type WorktreeDeleteIdentity,
   type WorktreeDeleteOptions
 } from './worktree-delete-request'
-import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
+import { runWorktreeDeletesAfterMergeReminder } from './worktree-delete-after-merge-reminder'
 import {
   openWslOfflineWorkspaceForget,
   wslOfflineWorkspaceDistro
@@ -140,7 +140,7 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
   if (skipConfirm && !hasLineageChildren) {
     runUnlessUnsavedInOtherWindow(
       [target],
-      () => void runWorktreeDeletesInParallel([target]),
+      () => void runWorktreeDeletesAfterMergeReminder([target]),
       () => runWorktreeBatchDelete(toWorktreeDeleteIdentities([target]), { forceConfirm: true })
     )
     return
@@ -214,7 +214,7 @@ export function runWorktreeBatchDelete(
     collectRemovalUnsavedFiles(useAppStore.getState, targets).length === 0
   if (skipConfirm) {
     const deleteNow = (): void =>
-      void runWorktreeDeletesInParallel(targets, {
+      void runWorktreeDeletesAfterMergeReminder(targets, {
         onForceDeleted: (deletedTarget) => options.onDeleted?.([deletedTarget])
       }).then((deletedTargets) => {
         if (deletedTargets.length > 0) {
