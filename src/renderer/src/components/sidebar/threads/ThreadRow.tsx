@@ -1,6 +1,7 @@
-import { memo } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import { confirmLeavingUnmerged } from '../workspace-actions/merge-reminder/merge-reminder'
 import { ThreadCard, ThreadDoneButton } from './ThreadCard'
 import { ThreadMenu } from './ThreadMenu'
 import type { SidebarThread, useThreadHistory } from './thread-history'
@@ -35,9 +36,20 @@ export const ThreadRow = memo(function ThreadRow({
   const action = done
     ? t('threads.reopen', 'Reopen thread')
     : t('threads.moveToDone', 'Move to Done')
+  // Done can follow an agent's merge much later, when an older setter would undo newer changes.
+  const latestSetDone = useRef(setDone)
+  useEffect(() => {
+    latestSetDone.current = setDone
+  }, [setDone])
   const toggleDone = async () => {
+    if (!done) {
+      const answer = await confirmLeavingUnmerged('done', [thread.worktree], [thread.paneKey])
+      if (answer === 'cancelled') {
+        return
+      }
+    }
     try {
-      await setDone(thread.paneKey, !done)
+      await latestSetDone.current(thread.paneKey, !done)
     } catch {
       toast.error(t('threads.doneError', 'Could not save the thread status.'))
     }

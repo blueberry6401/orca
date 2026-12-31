@@ -106,6 +106,7 @@ export type GitInspectionApi = {
     baseRef: string
     connectionId?: string
     admissionTier?: 'interactive' | 'status' | 'background'
+    countUnapplied?: boolean
   }) => Promise<GitBranchCompareResult>
   commitCompare: (args: {
     worktreePath: string

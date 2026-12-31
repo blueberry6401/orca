@@ -151,7 +151,12 @@ export const GIT_METHODS = [
     callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: GitBranchCompare,
     handler: async (params, { runtime }) =>
-      runtime.getRuntimeGitBranchCompare(params.worktree, params.baseRef, params.admissionTier)
+      runtime.getRuntimeGitBranchCompare(
+        params.worktree,
+        params.baseRef,
+        params.admissionTier,
+        params.countUnapplied
+      )
   }),
   defineMethod({
     name: 'git.commitCompare',

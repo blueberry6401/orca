@@ -21,6 +21,8 @@ export type GitBranchCompareSummary = {
   mergeBase: string | null
   changedFiles: number
   commitsAhead?: number
+  /** Those ahead whose changes the base lacks under any commit id; only when asked for, and older hosts omit it. */
+  commitsUnapplied?: number
   commitsBehind?: number
   status: 'ready' | 'invalid-base' | 'unborn-head' | 'no-merge-base' | 'loading' | 'error'
   errorMessage?: string

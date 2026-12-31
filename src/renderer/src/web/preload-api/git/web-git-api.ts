@@ -145,12 +145,13 @@ export function createGitApi(): NonNullable<Partial<PreloadApi>['git']> {
         ...(wakeWslDistro ? { wakeWslDistro: true } : {})
       }).then(fromRemoteGitDiffReply)
     },
-    branchCompare: async ({ worktreePath, baseRef, admissionTier }) => {
+    branchCompare: async ({ worktreePath, baseRef, admissionTier, countUnapplied }) => {
       const worktree = await resolveRuntimeWorktreeByPath(worktreePath)
       return callRuntimeResult('git.branchCompare', {
         worktree: toRuntimeWorktreeSelector(worktree.id),
         baseRef,
-        ...(admissionTier ? { admissionTier } : {})
+        ...(admissionTier ? { admissionTier } : {}),
+        ...(countUnapplied ? { countUnapplied } : {})
       })
     },
     commitCompare: async ({ worktreePath, commitId }) => {
