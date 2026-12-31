@@ -107,8 +107,12 @@ export const gitApi = {
   rebaseAutoStash: (args: { worktreePath: string; connectionId?: string }): Promise<boolean> =>
     ipcRenderer.invoke('git:rebaseAutoStash', args),
   diff: (args: Parameters<GitInspectionApi['diff']>[0]) => ipcRenderer.invoke('git:diff', args),
-  branchCompare: (args: { worktreePath: string; baseRef: string; connectionId?: string }) =>
-    ipcRenderer.invoke('git:branchCompare', args),
+  branchCompare: (args: {
+    worktreePath: string
+    baseRef: string
+    connectionId?: string
+    countUnapplied?: boolean
+  }) => ipcRenderer.invoke('git:branchCompare', args),
   commitCompare: (args: { worktreePath: string; commitId: string; connectionId?: string }) =>
     ipcRenderer.invoke('git:commitCompare', args),
   upstreamStatus: (args: {

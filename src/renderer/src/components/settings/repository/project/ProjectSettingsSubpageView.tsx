@@ -27,6 +27,7 @@ import { SparsePresetSettingsSection } from '../worktrees/SparsePresetSettingsSe
 import { RepositoryFormatterSection } from '../RepositoryFormatterSection'
 import { RepositoryWindowsRuntimeSection } from '../runtime/RepositoryWindowsRuntimeSection'
 import { RepositoryAgentTrustSection } from '../RepositoryAgentTrustSection'
+import { RepositoryMergeReminderSection } from '../RepositoryMergeReminderSection'
 import { RepositoryBrowserProfileSection } from '../RepositoryBrowserProfileSection'
 import { RepositoryMcpSection } from '../mcp/RepositoryMcpSection'
 import { RepositoryForkSyncSection } from '../source-control/RepositoryForkSyncSection'
@@ -191,6 +192,11 @@ export function ProjectSettingsSubpageView(
                 settings={props.repoOwnerSettings}
                 updateRepo={updateSelectedRepo}
                 refreshRepo={props.refreshRepoWorktrees}
+                forceVisible
+              />
+              <RepositoryMergeReminderSection
+                key={getRepoHostIdentity(repo)}
+                repo={repo}
                 forceVisible
               />
             </SettingsGroup>

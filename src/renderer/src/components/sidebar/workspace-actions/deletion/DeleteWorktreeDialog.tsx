@@ -6,7 +6,7 @@ import { catalogRemovalHostId } from '@/lib/workspace/ownership/worktree-operati
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
-import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
+import { runWorktreeDeletesAfterMergeReminder } from './worktree-delete-after-merge-reminder'
 import { resolveWorktreeDeleteDialogError } from './worktree-delete-error-display'
 import { getWorkspaceDeleteLineage } from './workspace-delete-lineage'
 import { DeleteWorktreeKeepChildren } from './DeleteWorktreeKeepChildren'
@@ -270,7 +270,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
         })
       } else {
         // This modal already confirms destructive removal; dirty files it showed must not require a second Force Delete confirmation.
-        const deletePromise = runWorktreeDeletesInParallel(currentWorktrees, {
+        const deletePromise = runWorktreeDeletesAfterMergeReminder(currentWorktrees, {
           force: forceOnConfirm,
           mayForce: (target) => confirmsForcedDelete(repos, target, dirtyChanges),
           onForceDeleted: handleForceDeletedFromToast,

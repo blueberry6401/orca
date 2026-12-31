@@ -14,6 +14,7 @@ import {
   getRepositoryGitWorktreeSearchMetadata
 } from './worktrees/repository-git-worktree-search-entries'
 import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
+import { getRepositoryMergeReminderSearchEntry } from './RepositoryMergeReminderSection'
 import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
 import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
 import {
@@ -195,7 +196,7 @@ export function getRepositoryPaneSearchEntries(
       }
     }
   }
-  add('worktrees', getRepositoryFormatterSearchEntry(t))
+  add('worktrees', getRepositoryFormatterSearchEntry(t), getRepositoryMergeReminderSearchEntry(t))
   add('agents', parts.agentTrust, parts.browserProfile)
   add('general', parts.jira, parts.displayName, parts.icon)
   add('members', getProjectMembersSearchEntry(t))
