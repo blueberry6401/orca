@@ -2,7 +2,7 @@ import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { WorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
 import type { HostScopedWorktreeKey } from '../../../../../../shared/worktree/host-qualified-identity'
 import type { WorktreeDeleteIdentity } from './worktree-delete-request'
-import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
+import { runWorktreeDeletesAfterMergeReminder } from './worktree-delete-after-merge-reminder'
 import type { ConfirmedUnsavedDiscards } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
 
 /** The modal confirms the whole lineage; delete children without repeat prompts and show progress on their cards. */
@@ -30,7 +30,7 @@ export function runLineageDeleteAll(args: {
   if (!currentTargets) {
     return
   }
-  const deletePromise = runWorktreeDeletesInParallel(
+  const deletePromise = runWorktreeDeletesAfterMergeReminder(
     currentTargets,
     {
       force: args.forceOnConfirm,
